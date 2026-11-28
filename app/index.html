@@ -862,7 +862,7 @@ const SCENES = {
       if (!await T.wait(R(2500, 3500))) return;
     }
     // Se descuelga (si cuelgas dos veces, se descuelga sola)
-    call.className = 'call talking';
+    call.className = 'call talking'; s.querySelector('.c-cap span').textContent = 'Colgar';
     if (how === 'no') { lbl.textContent = 'No puedes colgarme'; await T.wait(1400); }
     lbl.textContent = 'Desconocido'; s.querySelector('.c-name').textContent = '00:00';
     const t0 = Date.now(), tm = setInterval(() => { const x = Math.floor((Date.now() - t0) / 1000); s.querySelector('.c-name').textContent = String(x / 60 | 0).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); }, 500);
