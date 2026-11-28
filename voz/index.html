@@ -1830,6 +1830,7 @@ const SCENES2 = {
   async escaleras(T){
     await spiritSay('¿Quieres ver… cómo bajo las escaleras? [giggles]');
     if (!T.alive) return;
+    Subs.clear();
     quiet(T);
     const s = scene('s-esc', `<img src="media/escaleras.jpg" alt="">`);
     const im = s.querySelector('img');
