@@ -1018,7 +1018,8 @@ let lastGlitch = '';
     faceC.setAttribute('opacity', fl ? 1 : 0); jaw.style.display = fl ? 'none' : '';
     eb += (((talking || faceBoost > .45 || poss) ? 1 : 0) - eb) * .03; faceB.setAttribute('opacity', eb.toFixed(3)); jawB.setAttribute('opacity', eb.toFixed(3));
     // la boca se abre con la voz: la barbilla baja y deja ver la boca negra
-    const openT = talking ? Math.min(1, Math.max(0, (v - .05) * 1.8)) : 0;
+    const synth = Voice.mode === 'tts' || Voice.mode === 'mute';   // voz del navegador: el nivel es inventado
+    const openT = talking ? Math.min(1, Math.max(0, synth ? (v - .36) * 3.2 : (v - .05) * 1.8)) : 0;
     jo += (openT - jo) * (openT > jo ? .45 : .25);
     const dd = jo * 11;
     jaw.setAttribute('transform', 'translate(0 ' + dd.toFixed(2) + ')');
