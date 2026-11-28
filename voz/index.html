@@ -201,7 +201,7 @@ body.glitch .stage{animation:tear .42s steps(1) infinite}
 }
 
 /* ===================== v2 (pruebas): cara de la niña y sustos nuevos ===================== */
-.face{mix-blend-mode:screen;filter:blur(.6px) grayscale(1) contrast(1.6) brightness(1.15)}
+.face{mix-blend-mode:screen;filter:blur(2.4px) grayscale(.3)}
 #amb{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:54% 50%;z-index:1;opacity:0;pointer-events:none;
   mix-blend-mode:screen;filter:grayscale(1) contrast(1.3) blur(1.2px);transition:opacity 1.6s ease-in-out}
 /* Susto: vídeo de la niña a pantalla completa (encima de todo) */
@@ -370,44 +370,46 @@ body.ambfull .stage{opacity:.12;transition:opacity 1.2s}
             </feTurbulence>
             <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>
           </filter>
-          <!-- arrastre (como una foto movida) y grano que se come la piel -->
-          <filter id="grit" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="1.8 .5" result="smear"/>
-            <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="1" seed="9" result="t"/>
-            <feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.5" result="holes"/>
-            <feComposite in="smear" in2="holes" operator="in"/>
-          </filter>
+          <filter id="soft1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1"/></filter>
           <filter id="soft3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
           <filter id="soft6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
           <filter id="soft12" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
-          <radialGradient id="skin" cx="48%" cy="40%" r="55%"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#d9dfe2" stop-opacity=".85"/><stop offset=".8" stop-color="#7d868b" stop-opacity=".35"/><stop offset="1" stop-color="#5d6468" stop-opacity="0"/></radialGradient>
-          <radialGradient id="void"><stop offset="0" stop-color="#000"/><stop offset=".6" stop-color="#000" stop-opacity=".92"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
-          <radialGradient id="lite"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#f2f5f6" stop-opacity="0"/></radialGradient>
-          <radialGradient id="melt" cx="50%" cy="46%" r="52%"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+          <radialGradient id="skin" cx="50%" cy="42%" r="55%"><stop offset="0" stop-color="#eef1f2" stop-opacity=".92"/><stop offset=".6" stop-color="#a8b1b6" stop-opacity=".5"/><stop offset="1" stop-color="#5d6468" stop-opacity="0"/></radialGradient>
+          <radialGradient id="void"><stop offset="0" stop-color="#000"/><stop offset=".55" stop-color="#000" stop-opacity=".88"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+          <radialGradient id="lite"><stop offset="0" stop-color="#f6f8f9" stop-opacity=".95"/><stop offset="1" stop-color="#f2f5f6" stop-opacity="0"/></radialGradient>
+          <radialGradient id="melt" cx="50%" cy="48%" r="50%"><stop offset=".42" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
           <mask id="meltMask"><rect width="300" height="360" fill="url(#melt)"/></mask>
         </defs>
         <g filter="url(#ecto)" mask="url(#meltMask)">
-          <!-- estelas: la cara se mueve a tirones y deja rastro, como en el GIF -->
-          <use id="tr2" href="#core" opacity=".16"/>
-          <use id="tr1" href="#core" opacity=".3"/>
-          <g id="coreT"><g id="core" filter="url(#grit)">
-            <ellipse cx="150" cy="176" rx="70" ry="92" fill="url(#skin)" filter="url(#soft6)" transform="rotate(-7 150 176)"/>
-            <ellipse cx="146" cy="118" rx="42" ry="24" fill="url(#lite)" opacity=".6" filter="url(#soft6)"/>
-            <ellipse cx="108" cy="214" rx="20" ry="16" fill="url(#lite)" opacity=".45" filter="url(#soft6)"/>
-            <!-- cuencas vacías, una más grande que la otra -->
-            <ellipse cx="120" cy="158" rx="25" ry="30" fill="url(#void)" filter="url(#soft6)" transform="rotate(-10 120 158)"/>
-            <ellipse cx="181" cy="153" rx="31" ry="35" fill="url(#void)" filter="url(#soft6)" transform="rotate(12 181 153)"/>
-            <ellipse cx="121" cy="160" rx="14" ry="19" fill="#000" filter="url(#soft3)" transform="rotate(-10 121 160)"/>
-            <ellipse cx="182" cy="155" rx="19" ry="23" fill="#000" filter="url(#soft3)" transform="rotate(12 182 155)"/>
-            <g id="eyesB" opacity="0"><ellipse cx="121" cy="160" rx="19" ry="24" fill="#000" filter="url(#soft3)"/><ellipse cx="182" cy="155" rx="24" ry="28" fill="#000" filter="url(#soft3)"/></g>
-            <!-- nariz: dos rendijas -->
-            <ellipse cx="142" cy="203" rx="4" ry="2.4" fill="#000" opacity=".7" filter="url(#soft3)"/>
-            <ellipse cx="156" cy="202" rx="4" ry="2.4" fill="#000" opacity=".7" filter="url(#soft3)"/>
-            <!-- boca: un agujero negro que se abre con la voz -->
-            <ellipse id="lip" cx="148" cy="236" rx="26" ry="12" fill="url(#lite)" opacity=".4" filter="url(#soft6)"/>
-            <ellipse id="mouth" cx="148" cy="236" rx="14" ry="5" fill="#000" filter="url(#soft3)"/>
-            <ellipse cx="150" cy="320" rx="34" ry="42" fill="url(#lite)" opacity=".14" filter="url(#soft12)"/>
-          </g></g>
+          <!-- cara de niña: más pequeña y redonda -->
+          <ellipse cx="150" cy="178" rx="68" ry="90" fill="url(#skin)" filter="url(#soft12)"/>
+          <ellipse cx="150" cy="120" rx="44" ry="26" fill="url(#lite)" opacity=".45" filter="url(#soft12)"/>
+          <!-- cejas tristes -->
+          <path d="M100 140 C110 133 124 127 138 125" fill="none" stroke="#2d3337" stroke-width="3.2" opacity=".55" filter="url(#soft3)"/>
+          <path d="M200 140 C190 133 176 127 162 125" fill="none" stroke="#2d3337" stroke-width="3.2" opacity=".55" filter="url(#soft3)"/>
+          <!-- ojeras -->
+          <ellipse cx="123" cy="159" rx="25" ry="21" fill="url(#void)" filter="url(#soft6)"/>
+          <ellipse cx="177" cy="159" rx="25" ry="21" fill="url(#void)" filter="url(#soft6)"/>
+          <!-- ojos con brillo (humanos) -->
+          <ellipse cx="124" cy="157" rx="11" ry="10" fill="#06080a" filter="url(#soft1)"/>
+          <ellipse cx="176" cy="157" rx="11" ry="10" fill="#06080a" filter="url(#soft1)"/>
+          <circle cx="128" cy="153" r="2.2" fill="#e9eff1" opacity=".75"/><circle cx="180" cy="153" r="2.2" fill="#e9eff1" opacity=".75"/>
+          <!-- ojos negros (al hablar o tras un susto) -->
+          <g id="eyesB" opacity="0"><ellipse cx="124" cy="158" rx="17" ry="15" fill="#000" filter="url(#soft3)"/><ellipse cx="176" cy="158" rx="17" ry="15" fill="#000" filter="url(#soft3)"/></g>
+          <!-- nariz pequeña -->
+          <path d="M150 166 C147 180 146 191 145 199 L155 199 C154 191 153 180 150 166Z" fill="url(#lite)" opacity=".5" filter="url(#soft3)"/>
+          <ellipse cx="144" cy="204" rx="3.5" ry="2" fill="#000" opacity=".55" filter="url(#soft1)"/>
+          <ellipse cx="156" cy="204" rx="3.5" ry="2" fill="#000" opacity=".55" filter="url(#soft1)"/>
+          <!-- mejillas hundidas -->
+          <ellipse cx="110" cy="202" rx="15" ry="26" fill="#000" opacity=".2" filter="url(#soft6)"/>
+          <ellipse cx="190" cy="202" rx="15" ry="26" fill="#000" opacity=".2" filter="url(#soft6)"/>
+          <!-- boca: puchero triste que se abre con la voz -->
+          <ellipse id="lip" cx="150" cy="232" rx="22" ry="9" fill="url(#lite)" opacity=".32" filter="url(#soft6)"/>
+          <ellipse id="mouth" cx="150" cy="232" rx="13" ry="3" fill="url(#void)" filter="url(#soft3)"/>
+          <path d="M135 235 q-4 3 -6 7 M165 235 q4 3 6 7" fill="none" stroke="#000" stroke-width="2" opacity=".35" filter="url(#soft1)"/>
+          <!-- barbilla y cuello -->
+          <ellipse cx="150" cy="258" rx="24" ry="12" fill="url(#lite)" opacity=".25" filter="url(#soft6)"/>
+          <ellipse cx="150" cy="322" rx="30" ry="40" fill="url(#lite)" opacity=".12" filter="url(#soft12)"/>
         </g>
       </svg>
       <img id="flashFace" class="flashface" src="media/cara.jpg" alt="">
@@ -822,6 +824,16 @@ const Sound = (() => {
     }
   }
 
+  // un audio suelto (zombis…): se carga cuando hace falta
+  const clips = {};
+  function loadClip(name){ if (!clips[name] && init()) clips[name] = fetch('media/' + name).then(r => r.arrayBuffer()).then(decode).catch(() => null); return clips[name] || Promise.resolve(null); }
+  async function clip(name, vol = 1){
+    if (!ready()) return 0; const b = await loadClip(name); if (!b) return 0;
+    const src = ctx.createBufferSource(), g = ctx.createGain(), w = ctx.createGain();
+    src.buffer = b; g.gain.value = vol; w.gain.value = .3; src.connect(g); g.connect(master); g.connect(w); w.connect(bus); src.start();
+    return b.duration;
+  }
+
   function grito(){
     if (!ready()) return;
     if (!gritoBuf) { loadGrito(); scream(); return; }
@@ -844,7 +856,7 @@ const Sound = (() => {
     else if (ctx) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.linearRampToValueAtTime(0, ctx.currentTime + .4); }
   }
   return { start, setOn, get on(){ return on; }, heartbeat, creak, knock, glass, musicBox, stinger, rise, shatter, tick, staticNoise, scream,
-           playVoice, stopVoice, level, whisperLevel, decode, hush, beat, whisper, ring, line, busy, grito, loadGrito, musicLevel, stairs };
+           playVoice, stopVoice, level, whisperLevel, decode, hush, beat, whisper, ring, line, busy, grito, loadGrito, musicLevel, stairs, clip, loadClip };
 })();
 
 // ================= SUBTÍTULOS =================
@@ -1087,10 +1099,6 @@ let lastGlitch = '';
 // ---------- La presencia late con la voz ----------
 (function orbLoop(){
   const orb = $('orb'), face = $('face'), mouth = $('mouth'), lip = $('lip'), eyesB = $('eyesB'), ff = $('flashFace'), disp = face.querySelector('feDisplacementMap');
-  const coreT = $('coreT'), tr1 = $('tr1'), tr2 = $('tr2');
-  const P0 = { x: 0, y: 0, r: 0 }, P1 = { x: 0, y: 0, r: 0 }, P2 = { x: 0, y: 0, r: 0 }, PT = { x: 0, y: 0, r: 0 }; let nextTwitch = 0;
-  const moveTo = (p, q, k) => { p.x += (q.x - p.x) * k; p.y += (q.y - p.y) * k; p.r += (q.r - p.r) * k; };
-  const tf = p => `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.r.toFixed(1)} 150 180)`;
   let nextFlash = 0, flashUntil = 0, flashN = 0, blink2 = 0;
   const FLASH = ['media/cara.jpg', 'media/cara-grito.jpg']; FLASH.forEach(u => { const i = new Image(); i.src = u; });
   let v = 0, fv = 0, dis = 0, disOn = false, nextDis = 0, disUntil = 0, eb = 0;
@@ -1117,30 +1125,22 @@ let lastGlitch = '';
     dis += ((disOn ? 1 : 0) - dis) * (disOn ? .018 : (talking ? .12 : .035));
     disp.setAttribute('scale', (9 + dis * 85 + (talking ? v * 12 : 0)).toFixed(1));
     // de vez en cuando aparece un instante la foto de la niña: una vez tranquila, la siguiente gritando
-    if (!nextFlash) nextFlash = ms + R(15000, 30000);
+    if (!nextFlash) nextFlash = ms + R(7000, 14000);
     if (awake && !talking && !cur && ms > nextFlash) {
       ff.src = FLASH[flashN++ % 2]; flashUntil = ms + R(170, 300);
       blink2 = Math.random() < .35 ? ms + R(450, 650) : 0;
-      nextFlash = ms + R(18000, 40000); Glitch.hit(240, .22);
+      nextFlash = ms + R(8000, 18000); Glitch.hit(240, .22);
     }
     if (blink2 && ms > blink2) { flashUntil = ms + R(90, 160); blink2 = 0; }
     const fl = ms < flashUntil;
     ff.style.opacity = fl ? '.95' : '0';
     face.style.opacity = fl ? '0' : (fv * (1 - dis * .97)).toFixed(3);
     eb += (((talking || faceBoost > .45 || poss) ? 1 : 0) - eb) * .03; eyesB.setAttribute('opacity', eb.toFixed(3));
-    // la cabeza da tirones y deja estela (la cara se mueve rápido; las copias van detrás)
-    if (ms > nextTwitch) {
-      const big = Math.random() < (talking ? .45 : .25);
-      PT.x = R(-1, 1) * (big ? 16 : 6); PT.y = R(-1, 1) * (big ? 9 : 4); PT.r = R(-1, 1) * (big ? 11 : 4);
-      nextTwitch = ms + (talking ? R(250, 900) : R(700, 2600));
-    }
-    moveTo(P0, PT, .45); moveTo(P1, P0, .16); moveTo(P2, P1, .08);
-    coreT.setAttribute('transform', tf(P0)); tr1.setAttribute('transform', tf(P1)); tr2.setAttribute('transform', tf(P2));
     // la boca se abre con la voz
     const synth = Voice.mode === 'tts' || Voice.mode === 'mute';   // voz del navegador: el nivel es inventado
     const open = talking ? Math.min(1, Math.max(0, synth ? (v - .3) * 2.4 : v * 1.4)) : Math.max(faceBoost * .6, poss ? .05 : 0);
-    mouth.setAttribute('ry', (5 + open * 40).toFixed(1)); mouth.setAttribute('rx', (14 + open * 12).toFixed(1)); mouth.setAttribute('cy', (236 + open * 12).toFixed(1));
-    lip.setAttribute('ry', (12 + open * 38).toFixed(1)); lip.setAttribute('rx', (26 + open * 10).toFixed(1)); lip.setAttribute('cy', (236 + open * 12).toFixed(1));
+    mouth.setAttribute('ry', (3 + open * 30).toFixed(1)); mouth.setAttribute('rx', (13 + open * 7).toFixed(1)); mouth.setAttribute('cy', (232 + open * 8).toFixed(1));
+    lip.setAttribute('ry', (9 + open * 28).toFixed(1)); lip.setAttribute('cy', (232 + open * 8).toFixed(1));
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -1584,7 +1584,7 @@ const SCENES2 = {
   async mente(T){
     const s = scene('s-mente want', `<img class="ghostface" src="media/cara-negra.jpg" alt=""><canvas></canvas>${SPRINT}`);
     const cv = s.querySelector('canvas'), c = fitCanvas(cv), gf = s.querySelector('.ghostface');
-    spiritSay('[whispers] Pon tu dedo en la pantalla… quiero entrar en tu mente…');
+    spiritSay('[whispers] Pon tu dedo en la pantalla… [pause] [excited] quiero entrar… en tu mente…');
     let holding = false, p = 0, V = null, lastBeat = 0, done = false, lastLeave = 0;
     s.addEventListener('pointerdown', e => {
       if (done) return; holding = true; s.classList.add('holding');
@@ -1593,7 +1593,7 @@ const SCENES2 = {
     });
     const up = () => {
       if (!holding || done) return; holding = false; s.classList.remove('holding');
-      if (p > .12 && performance.now() - lastLeave > 5000) { lastLeave = performance.now(); spiritSay(pick(['[whispers] No… no te vayas…', '[whispers] Vuelve… déjame entrar…'])); }
+      if (p > .12 && performance.now() - lastLeave > 5000) { lastLeave = performance.now(); spiritSay(pick(['[desperate] ¡No!… [crying] no te vayas…', '[whispers] Vuelve… [pleading] déjame entrar…'])); }
     };
     s.addEventListener('pointerup', up); s.addEventListener('pointercancel', up);
     await new Promise(res => {
@@ -1663,7 +1663,7 @@ const SCENES2 = {
     const stopLine = Sound.line(); T.on(stopLine);
     Agent.setMuted(!Sound.on);
     if (!await T.wait(1200)) return;
-    await spiritSay('[whispers] ¿Hola?… … Estoy sola… en el rincón… … Tengo mucho frío… … ¿Por qué no vienes a buscarme?… … [pause] Date la vuelta.');
+    await spiritSay('[whispers] ¿Hola?… [pause] [sad] Estoy sola… en el rincón… [shivering] Tengo mucho frío… [crying] ¿Por qué no vienes a buscarme?… [long pause] [whispers] Date la vuelta.');
     if (!await T.wait(1500)) return;
     stopLine(); Sound.busy(); clearInterval(tm);
     call.className = 'call ended'; lbl.textContent = 'Llamada finalizada';
@@ -1674,7 +1674,7 @@ const SCENES2 = {
   async cruz(T){
     const s = scene('s-cruz', `<video src="media/aparece.mp4" muted playsinline preload="auto"></video><canvas class="draw"></canvas>`);
     const cv = s.querySelector('canvas'), c = fitCanvas(cv), vid = s.querySelector('video'); vid.load();
-    spiritSay('[whispers] Dibuja una cruz… si crees que eso te protege…');
+    spiritSay('[mischievously] Dibuja una cruz… [whispers] si crees que eso te protege…');
     const strokes = []; let curS = null, lastUp = 0, locked = false;
     function paint(color, glow){
       c.clearRect(0, 0, innerWidth, innerHeight); c.lineCap = 'round'; c.lineJoin = 'round';
@@ -1707,7 +1707,7 @@ const SCENES2 = {
     paint('rgba(170,8,12,.98)', 'rgba(200,0,0,.25)'); Sound.creak(); vibrate(60);
     await wait(60); cv.classList.add('inv');
     if (!await T.wait(2800)) return;
-    await spiritSay('[whispers] Eso… no funciona conmigo… [laughs]');
+    await spiritSay('[laughs] Eso… [angry] ¡no funciona conmigo!');
     if (!await T.wait(600)) return;
     s.classList.add('end'); try { vid.currentTime = 0; } catch (e) {} vid.play().catch(() => {});
     if (!await T.wait(3250)) return;
@@ -1733,7 +1733,7 @@ const SCENES2 = {
       await new Promise(res => { tap.addEventListener('pointerdown', () => { Orient.start(); tap.remove(); res(); }, { once: true }); T.on(res); });
       if (!T.alive) return;
     } else Orient.start();
-    await spiritSay('[whispers] ¿Quieres verme?… … Búscame…');
+    await spiritSay('[curious] ¿Quieres verme?… [pause] [whispers] Búscame… [giggles]');
     if (!T.alive) return;
     quiet(T);
     const spr = document.createElement('canvas'); spr.width = spr.height = 128;
@@ -1795,8 +1795,8 @@ const SCENES2 = {
   async congelada(T){
     const s = scene('s-cong', `<video class="mirror" muted playsinline></video><canvas></canvas><div class="blk"></div>`);
     const v = s.querySelector('video'), cv = s.querySelector('canvas');
-    try { await openCam(T, 'user', v); } catch (e) { if (T.alive) await spiritSay('[whispers] No me dejas verte… todavía…'); return; }
-    spiritSay('[whispers] Déjame ver tu cara… mírame…');
+    try { await openCam(T, 'user', v); } catch (e) { if (T.alive) await spiritSay('[sad] No me dejas verte… [whispers] todavía…'); return; }
+    spiritSay('[whispers] Déjame ver tu cara… [softly] mírame… no te muevas…');
     if (!await T.wait(7000)) return;
     const c = fitCanvas(cv); drawCover(c, v, v.videoWidth, v.videoHeight, innerWidth, innerHeight, true);
     cv.classList.add('on'); takePhoto(v, true); Subs.clear(); quiet(T);
@@ -1813,7 +1813,7 @@ const SCENES2 = {
     s.querySelector('.blk').classList.add('on');
     Agent.setMuted(!Sound.on);
     if (!await T.wait(900)) return;
-    await spiritSay('[whispers] Ya tengo tu cara…');
+    await spiritSay('[laughs softly] Ya tengo… [whispers] tu cara…');
     await T.wait(1200);
   },
 
@@ -1821,8 +1821,8 @@ const SCENES2 = {
   async detras(T){
     const s = scene('s-detras', `<video class="mirror" muted playsinline></video><img class="gh" src="media/cara.jpg" alt=""><img class="gh" src="media/cara-negra.jpg" alt="">`);
     const v = s.querySelector('video'), [g1, g2] = s.querySelectorAll('.gh');
-    try { await openCam(T, 'user', v); } catch (e) { if (T.alive) await spiritSay('[whispers] No me dejas verte… todavía…'); return; }
-    await spiritSay('[whispers] Mírate bien… … ¿Ves a alguien detrás de ti?');
+    try { await openCam(T, 'user', v); } catch (e) { if (T.alive) await spiritSay('[sad] No me dejas verte… [whispers] todavía…'); return; }
+    await spiritSay('[whispers] Mírate bien… [pause] [scared] ¿Ves a alguien… detrás de ti?');
     if (!await T.wait(2500)) return;
     quiet(T);
     const side = Math.random() < .5;
@@ -1843,7 +1843,7 @@ const SCENES2 = {
       const v = s.querySelector('video');
       try { await openCam(T, 'user', v); if (!await T.wait(900)) return; takePhoto(v, true); } catch (e) {}
       if (v.srcObject) v.srcObject.getTracks().forEach(t => t.stop());
-      if (!photo) { if (T.alive) await spiritSay('[whispers] No me has dejado verte… todavía…'); return; }
+      if (!photo) { if (T.alive) await spiritSay('[sad] No me has dejado verte… [whispers] todavía…'); return; }
     }
     quiet(T);
     const s = scene('s-foto', `<canvas></canvas><div class="yt">Ya te tengo.</div>`);
@@ -1863,7 +1863,7 @@ const SCENES2 = {
     if (!await T.wait(500)) return;
     s.querySelector('.yt').classList.add('on');
     Agent.setMuted(!Sound.on);
-    spiritSay('[whispers] Ya te tengo… [laughs]');
+    spiritSay('[whispers] Ya te tengo… [laughs harder]');
     await T.wait(7000);
   },
 
@@ -1885,15 +1885,15 @@ const SCENES2 = {
   // Escaleras: «Oooh… viene mi hermana… está bajando las escaleras… ¿quieres verla?» y la hermana baja
   async escaleras(T){
     const pre = document.createElement('video'); pre.src = 'media/escaleras.mp4'; pre.preload = 'auto'; pre.muted = true; pre.load();   // se va cargando mientras habla
-    await spiritSay('[whispers] Oooh… viene mi hermana…');
+    await spiritSay('[excited] ¡Oooh!… [whispers] viene mi hermana…');
     if (!T.alive) return;
     Sound.stairs(5, .6);
     if (!await T.wait(3400)) return;
-    await spiritSay('[whispers] Está bajando las escaleras…');
+    await spiritSay('[scared] Está bajando… [whispers] las escaleras…');
     if (!T.alive) return;
     Sound.stairs(4, .55);
     if (!await T.wait(2600)) return;
-    await spiritSay('¿Quieres verla? [giggles]');
+    await spiritSay('[sweetly] ¿Quieres verla? [giggles]');
     if (!T.alive) return;
     Subs.clear(); quiet(T);
     const s = scene('s-esc', `<video class="bg" src="media/escaleras.mp4" muted playsinline loop></video><video class="fg" src="media/escaleras.mp4" muted playsinline></video>`);
@@ -1920,6 +1920,27 @@ const SCENES2 = {
     screamed();
   },
 
+  // Zombis: «Shhh… silencio, que ya están aquí… están muy enfadados contigo». Ella se esconde (todo a negro) y suenan los zombis
+  async zombis(T){
+    Sound.loadClip('zombis.mp3');
+    await spiritSay('[whispers] Shhh… [pause] silencio… [scared] que ya están aquí…');
+    if (!T.alive) return;
+    await spiritSay('[terrified] [whispers] Están muy enfadados… contigo…');
+    if (!T.alive) return;
+    quiet(T); Subs.clear(); body.classList.add('vanish'); T.on(() => body.classList.remove('vanish'));
+    const dur = await Sound.clip('zombis.mp3', 1);
+    if (!T.alive) return;
+    const t0 = Date.now();
+    while (Date.now() - t0 < (dur || 8) * 1000) {
+      if (!await T.wait(R(700, 1500))) return;
+      Glitch.hit(R(150, 400), R(.3, .7)); shake(); vibrate(Math.round(R(60, 200)));
+    }
+    body.classList.remove('vanish');
+    if (!await T.wait(900)) return;
+    Agent.setMuted(!Sound.on);
+    await spiritSay('[whispers] Ya… [pause] ya se han ido… [sighs]');
+  },
+
   // 9 · Dedo sobre la cámara: «Estoy leyendo tu sangre»
   async sangre(T){
     const s = scene('s-sangre', `<video muted playsinline></video><div class="red"></div><canvas class="ecg"></canvas><div class="bpm">LEYENDO<b>--</b></div>`);
@@ -1930,7 +1951,7 @@ const SCENES2 = {
       const tr = st.getVideoTracks()[0];
       try { const cap = tr.getCapabilities ? tr.getCapabilities() : {}; if (cap.torch) { torch = on => tr.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}); torch(true); T.on(() => torch(false)); } } catch (e) {}
     }
-    spiritSay(st ? '[whispers] Pon tu dedo sobre la cámara de atrás… quiero leer tu sangre…' : '[whispers] Pon tu dedo en la pantalla… quiero leer tu sangre…');
+    spiritSay(st ? '[whispers] Pon tu dedo sobre la cámara de atrás… [excited] quiero leer tu sangre…' : '[whispers] Pon tu dedo en la pantalla… [excited] quiero leer tu sangre…');
     const sm = document.createElement('canvas'); sm.width = sm.height = 24; const sc = sm.getContext('2d', { willReadFrequently: true });
     let covered = false, coverSince = 0, touching = false;
     s.addEventListener('pointerdown', () => { if (!st) touching = true; });
@@ -1957,7 +1978,7 @@ const SCENES2 = {
         if (now - lastSample > 120) { lastSample = now; const c2 = check(); if (c2 && !covered) coverSince = now; covered = c2; }
         const on = covered && now - coverSince > 450;
         if (on) { p = Math.min(1, p + dt / 4.8); s.classList.add('reading'); }
-        else { if (p > .15 && now - lastLeave > 5000) { lastLeave = now; spiritSay('[whispers] No lo quites… todavía no…'); } p = Math.max(0, p - dt * .35); }
+        else { if (p > .15 && now - lastLeave > 5000) { lastLeave = now; spiritSay('[angry] ¡No lo quites!… [whispers] todavía no…'); } p = Math.max(0, p - dt * .35); }
         const interval = 860 - 560 * p;
         if (on && now - lastBeat > interval) { lastBeat = now; Sound.beat(.5 + .5 * p); vibrate(Math.round(30 + 50 * p)); q.push(...QRS); bpmEl.textContent = Math.round(60000 / interval); }
         const beatK = Math.max(0, 1 - (now - lastBeat) / 300);
@@ -1981,7 +2002,7 @@ const SCENES2 = {
   },
 };
 // Los sustos nuevos se lanzan como los de siempre: { t: 'scare', k }
-['mente', 'apagado', 'llamada', 'cruz', 'verme', 'congelada', 'detras', 'foto', 'sangre', 'payaso', 'escaleras', 'comer'].forEach(k => { SCARES[k] = () => runScene(k); });
+['mente', 'apagado', 'llamada', 'cruz', 'verme', 'congelada', 'detras', 'foto', 'sangre', 'payaso', 'escaleras', 'comer', 'zombis'].forEach(k => { SCARES[k] = () => runScene(k); });
 SCARES.rincon = () => { if (!cur) cornerGirl(true); };
 SCARES.posesion = () => { jumpScare('posesion').then(screamed); };
 SCARES.parar = stopScene;
