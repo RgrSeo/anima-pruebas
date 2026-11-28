@@ -202,7 +202,7 @@ body.glitch .stage{animation:tear .42s steps(1) infinite}
 
 /* ===================== v2 (pruebas): cara de la niña y sustos nuevos ===================== */
 .face{mix-blend-mode:screen;filter:grayscale(.3) contrast(1.08)}
-#amb{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;opacity:0;pointer-events:none;
+#amb{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:54% 50%;z-index:1;opacity:0;pointer-events:none;
   mix-blend-mode:screen;filter:grayscale(1) contrast(1.3) blur(1.2px);transition:opacity 1.6s ease-in-out}
 /* Susto: vídeo de la niña a pantalla completa (encima de todo) */
 #jump{position:fixed;inset:0;z-index:15;background:#000;display:none;pointer-events:none;overflow:hidden}
@@ -235,7 +235,9 @@ body.blank #soundBtn,body.clean #soundBtn{opacity:0}
 .sprint svg{width:100%;height:100%;overflow:visible;animation:printpulse 2.4s ease-in-out infinite}
 /* 2 · Apagado falso */
 .s-off{background:#000!important;cursor:none}
-.s-off video{opacity:0;object-fit:contain!important;filter:grayscale(1) contrast(1.4) brightness(.8) blur(.5px);transition:opacity 1.4s ease-in}
+#amb.full{z-index:4;mix-blend-mode:normal;filter:grayscale(1) contrast(1.35) brightness(.9)}
+body.ambfull .stage{opacity:.12;transition:opacity 1.2s}
+.s-off video{opacity:0;object-fit:cover!important;object-position:54% 50%;filter:grayscale(1) contrast(1.4) brightness(.8) blur(.5px);transition:opacity 1.4s ease-in}
 .s-off.cam video{opacity:.42}
 .s-off.cut video{opacity:0;transition:none}
 .s-off::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.4s;
@@ -355,10 +357,21 @@ body.blank #soundBtn,body.clean #soundBtn{opacity:0}
           </filter>
           <radialGradient id="melt" cx="50%" cy="44%" r="50%"><stop offset=".42" stop-color="#fff"/><stop offset=".78" stop-color="#555"/><stop offset="1" stop-color="#000"/></radialGradient>
           <mask id="meltMask"><rect width="300" height="300" fill="url(#melt)"/></mask>
+          <linearGradient id="jawGV" x1="0" y1="166" x2="0" y2="238" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".62" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+          <linearGradient id="jawGH" x1="104" y1="0" x2="216" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#000"/><stop offset=".22" stop-color="#fff"/><stop offset=".78" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+          <mask id="jawV" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="300"><rect x="0" y="166" width="300" height="80" fill="url(#jawGV)"/></mask>
+          <mask id="jawH" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="300"><rect x="104" y="0" width="112" height="300" fill="url(#jawGH)"/></mask>
+          <filter id="holeBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>
         </defs>
         <g filter="url(#ecto)" mask="url(#meltMask)">
           <image id="faceA" href="media/cara.jpg" x="0" y="0" width="300" height="300"/>
           <image id="faceB" href="media/cara-negra.jpg" x="0" y="0" width="300" height="300" opacity="0"/>
+          <image id="faceC" href="media/cara-grito.jpg" x="0" y="0" width="300" height="300" opacity="0"/>
+          <ellipse id="mouthHole" cx="160" cy="166" rx="23" ry=".8" fill="#000" filter="url(#holeBlur)"/>
+          <g id="jaw"><g mask="url(#jawH)"><g mask="url(#jawV)">
+            <image href="media/cara.jpg" x="0" y="0" width="300" height="300"/>
+            <image id="jawB" href="media/cara-negra.jpg" x="0" y="0" width="300" height="300" opacity="0"/>
+          </g></g></g>
         </g>
       </svg>
       <canvas id="trail"></canvas>
@@ -973,7 +986,8 @@ let lastGlitch = '';
 
 // ---------- La presencia late con la voz ----------
 (function orbLoop(){
-  const orb = $('orb'), face = $('face'), faceB = $('faceB'), disp = face.querySelector('feDisplacementMap');
+  const orb = $('orb'), face = $('face'), faceB = $('faceB'), faceC = $('faceC'), jaw = $('jaw'), jawB = $('jawB'), hole = $('mouthHole'), disp = face.querySelector('feDisplacementMap');
+  let jo = 0, nextFlash = 0, flashUntil = 0;
   let v = 0, fv = 0, dis = 0, disOn = false, nextDis = 0, disUntil = 0, eb = 0;
   function frame(ms){
     const t = ms / 1000; let target, wl = 0;
@@ -996,8 +1010,19 @@ let lastGlitch = '';
     if (disOn && (talking || faceBoost > .5 || ms > disUntil)) { disOn = false; nextDis = ms + R(10000, 20000); }
     dis += ((disOn ? 1 : 0) - dis) * (disOn ? .018 : (talking ? .12 : .035));
     disp.setAttribute('scale', (9 + dis * 85 + (talking ? v * 12 : 0)).toFixed(1));
-    face.style.opacity = (fv * (1 - dis * .97)).toFixed(3);
-    eb += (((talking || faceBoost > .45 || poss) ? 1 : 0) - eb) * .03; faceB.setAttribute('opacity', eb.toFixed(3));
+    // de vez en cuando, su cara gritando aparece un instante
+    if (!nextFlash) nextFlash = ms + R(20000, 40000);
+    if (awake && !talking && !cur && ms > nextFlash) { flashUntil = ms + R(140, 240); nextFlash = ms + R(25000, 55000); Glitch.hit(260, .25); }
+    const fl = ms < flashUntil;
+    face.style.opacity = fl ? '.9' : (fv * (1 - dis * .97)).toFixed(3);
+    faceC.setAttribute('opacity', fl ? 1 : 0); jaw.style.display = fl ? 'none' : '';
+    eb += (((talking || faceBoost > .45 || poss) ? 1 : 0) - eb) * .03; faceB.setAttribute('opacity', eb.toFixed(3)); jawB.setAttribute('opacity', eb.toFixed(3));
+    // la boca se abre con la voz: la barbilla baja y deja ver la boca negra
+    const openT = talking ? Math.min(1, Math.max(0, (v - .05) * 1.8)) : 0;
+    jo += (openT - jo) * (openT > jo ? .45 : .25);
+    const dd = jo * 11;
+    jaw.setAttribute('transform', 'translate(0 ' + dd.toFixed(2) + ')');
+    hole.setAttribute('cy', (166 + dd / 2).toFixed(2)); hole.setAttribute('ry', (dd / 2 + .8).toFixed(2)); hole.setAttribute('rx', (21 + jo * 4).toFixed(2));
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -1329,11 +1354,12 @@ function quiet(T){ Sound.hush(true); Agent.setMuted(true); T.on(() => { Sound.hu
 // La niña del rincón, entre la niebla
 const amb = $('amb');
 async function cornerGirl(strong){
-  try { amb.currentTime = 0; amb.playbackRate = .6; } catch (e) {}
+  amb.classList.toggle('full', !!strong); body.classList.toggle('ambfull', !!strong);
+  try { amb.currentTime = 0; amb.playbackRate = strong ? .5 : .6; } catch (e) {}
   amb.play().catch(() => {});
-  amb.style.opacity = strong ? .3 : .16;
-  await wait(2500);
-  amb.style.opacity = 0; await wait(1700); amb.pause();
+  amb.style.opacity = strong ? .75 : .16;
+  await wait(strong ? 3000 : 2500);
+  amb.style.opacity = 0; body.classList.remove('ambfull'); await wait(1700); amb.pause(); amb.classList.remove('full');
 }
 
 // Motor: un susto cada vez
