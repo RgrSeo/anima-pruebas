@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Notas</title>
+<style>
+/* Panel del cómplice, disfrazado de app de notas en modo oscuro */
+:root{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--sep:#3a3a3c;--txt:#f2f2f7;--sub:#8e8e93;--acc:#e3b23c;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+  font:17px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body{display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:10px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 2px;color:var(--acc)}
+.top .back{display:flex;align-items:center;gap:2px;font-size:17px}
+.top .back svg{width:13px;height:21px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.top .more{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1.6px solid var(--acc);font-weight:700;letter-spacing:1px;font-size:13px;color:var(--acc)}
+h1{font-size:34px;font-weight:700;margin:4px 16px 10px;letter-spacing:.2px}
+.search{margin:0 16px 18px;display:flex;align-items:center;gap:6px;background:var(--card);border-radius:10px;padding:7px 9px;color:var(--sub)}
+.search svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;flex:none}
+.search input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--txt);font:inherit}
+.search input::placeholder{color:var(--sub)}
+.search.bad{animation:nope .35s}
+@keyframes nope{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+h2{font-size:20px;font-weight:700;margin:0 16px 8px}
+.list{margin:0 16px 22px;background:var(--card);border-radius:12px;overflow:hidden}
+.note{display:block;width:100%;text-align:left;padding:10px 16px 11px;position:relative;transition:background .4s}
+.note+.note::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.note b{display:block;font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note span{display:block;font-size:14px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note span i{font-style:normal;color:#aeaeb2;margin-right:6px}
+.note.sent{background:#3a3424;transition:none}
+.foot{display:flex;justify-content:center;align-items:center;gap:6px;font-size:12px;color:var(--sub);padding:5px 0 4px;min-height:24px}
+.dot{width:6px;height:6px;border-radius:50%;background:#48484a}
+.dot.on{background:var(--acc)}
+.dot.wait{background:var(--acc);animation:blinkdot 1s ease-in-out infinite}
+@keyframes blinkdot{50%{opacity:.25}}
+.toolbar{display:flex;justify-content:space-around;padding:6px 6px 4px;border-top:.5px solid var(--sep);background:rgba(22,22,24,.96)}
+.tool{color:var(--acc);padding:6px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;border-radius:8px}
+.tool:active{background:var(--card2)}
+.tool svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tool small{display:none;color:var(--sub);font-size:10px}
+body.legend .tool small{display:block}
+.compose{display:flex;gap:10px;align-items:center;padding:6px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(22,22,24,.96)}
+.compose input{flex:1;min-width:0;background:var(--card2);border:0;border-radius:18px;padding:9px 14px;color:var(--txt);font:inherit;outline:0}
+.compose input::placeholder{color:var(--sub)}
+.compose button{color:var(--acc);font-weight:600}
+/* Hoja de opciones */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:10}
+.veil.open{display:block}
+.sheet{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:11;transform:translateY(120%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.sheet.open{transform:none}
+.sheet .grp{background:rgba(44,44,46,.98);border-radius:14px;overflow:hidden;margin-top:8px}
+.sheet button{display:block;width:100%;padding:16px;text-align:center;color:var(--acc);font-size:18px;position:relative}
+.sheet button+button::before{content:"";position:absolute;top:0;left:0;right:0;border-top:.5px solid var(--sep)}
+.sheet .cap{padding:12px 16px;text-align:center;font-size:13px;color:var(--sub)}
+.sheet .cancel{font-weight:600}
+/* Botón de ocultar: tapa todo lo que delata (conversación, avisos y estado) */
+.top .right{display:flex;gap:12px;align-items:center}
+.top .hide{width:30px;height:30px;display:grid;place-items:center;color:var(--acc)}
+.top .hide svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.masked #oido,body.masked #ask{display:none!important}
+body.masked .foot .dot{background:#48484a!important;animation:none}
+/* Pestaña Exacto / Libre junto a «Nueva nota» */
+.mode{flex:none;display:flex;flex-direction:column;align-items:center;color:var(--acc);font-size:19px;font-weight:500;line-height:1;padding:5px 7px;border-radius:8px;letter-spacing:-.5px}
+.mode.free{background:#3a3424}
+.mode small{display:none;font-size:9px;color:var(--sub);margin-top:2px;letter-spacing:0;font-weight:400}
+body.legend .mode small{display:block}
+/* Lo que se oye en la invocación, disfrazado de nota abierta */
+#oido{display:none}
+#oido.on{display:block}
+.heard{margin:0 16px 22px;background:var(--card);border-radius:12px;padding:10px 16px 12px;font-size:16px;line-height:1.35}
+.heard p{margin:6px 0 0}
+.heard p.v{color:var(--txt);font-weight:600}
+.heard p.e{color:var(--sub);font-size:14px}
+.heard p.new{animation:newl 1.6s ease-out}
+@keyframes newl{from{background:#3a3424}to{background:transparent}}
+.heard .empty{color:var(--sub);font-size:14px}
+/* Pregunta concreta: la niña «pide permiso» y el cómplice tiene que escribir */
+#ask{display:none;margin:0 16px 22px;background:var(--card);border-radius:12px;overflow:hidden}
+#ask.on{display:block}
+#ask .q{padding:10px 16px 11px;background:#3a3424;font-weight:600;font-size:16px}
+#ask .q small{display:block;font-weight:400;font-size:13px;color:#c9b98f}
+#ask .qbtn{display:block;width:100%;text-align:left;padding:10px 16px;color:var(--acc);position:relative;font-size:16px}
+#ask .qbtn::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+</style>
+</head>
+<body>
+<div class="scroll">
+  <div class="top">
+    <button class="back" aria-label="Carpetas"><svg viewBox="0 0 13 21"><path d="M10.5 2.5 2.5 10.5l8 8"/></svg>Carpetas</button>
+    <div class="right">
+      <button class="hide" id="hideBtn" aria-label="Compartir"><svg viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4M8.5 10.5H6.5a1.5 1.5 0 0 0-1.5 1.5v7a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-2"/></svg></button>
+      <button class="more" id="moreBtn" aria-label="Más">···</button>
+    </div>
+  </div>
+  <h1>Notas</h1>
+  <label class="search" id="search">
+    <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="5.2"/><path d="M11 11l3.5 3.5"/></svg>
+    <input id="q" type="text" inputmode="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Buscar">
+  </label>
+
+  <div id="ask"><div class="q"><small>Editada ahora</small><span id="askq"></span></div>
+    <button class="qbtn" data-qcmd="more">Más tiempo</button>
+    <button class="qbtn" data-qcmd="deny">No me dejan</button></div>
+  <div id="oido"><h2>Hoy</h2><div class="heard" id="heard"><div class="empty">Sin texto adicional</div></div></div>
+  <h2>Fijadas</h2>
+  <div class="list" id="pinned"></div>
+  <h2>Últimos 7 días</h2>
+  <div class="list" id="notes"></div>
+</div>
+
+<div class="foot"><span class="dot" id="dot"></span><span id="foot"></span></div>
+<div class="toolbar">
+  <button class="tool" data-scare="candles" aria-label="Lista"><svg viewBox="0 0 24 24"><circle cx="5" cy="7" r="2"/><circle cx="5" cy="17" r="2"/><path d="M10 7h10M10 17h10"/></svg><small>apagón</small></button>
+  <button class="tool" data-scare="knock" aria-label="Formato"><svg viewBox="0 0 24 24"><path d="M3 18 7.5 6h1L13 18M4.7 14h6.6M15 18v-5.2a2.6 2.6 0 0 1 5.2 0V18M15 15.2h5.2"/></svg><small>golpes</small></button>
+  <button class="tool" data-scare="eyes" aria-label="Tabla"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/></svg><small>ojos</small></button>
+  <button class="tool" data-scare="figure" aria-label="Cámara"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg><small>figura</small></button>
+  <button class="tool" data-scare="scream" aria-label="Marcar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 15.5l5.8-5.8 1.6 1.6-5.8 5.8H8.5z"/></svg><small>susto</small></button>
+</div>
+<form class="compose" id="compose">
+  <button type="button" class="mode" id="modeBtn" aria-label="Formato">Aa<small id="modeLbl">exacto</small></button>
+  <input id="answer" type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Nueva nota" maxlength="140">
+  <button type="submit">Listo</button>
+</form>
+
+<div class="veil" id="veil"></div>
+<div class="sheet" id="sheet">
+  <div class="grp">
+    <div class="cap" id="sheetCap">Sin invocación</div>
+    <button data-cmd="touch">Dedo… y susto</button>
+    <button data-act="scares">Sustos nuevos…</button>
+    <button data-act="move">Mover a…</button>
+    <button data-cmd="ask">Pedir otra pregunta</button>
+    <button data-cmd="bye">Despedirse</button>
+    <button data-act="invite">Invitar…</button>
+    <button data-act="vib" id="vibBtn">Vibrar: no</button>
+    <button data-act="legend">Ver etiquetas</button>
+    <button data-act="room">Cambiar de invocación</button>
+  </div>
+  <div class="grp"><button class="cancel" data-act="close">Cancelar</button></div>
+</div>
+<!-- v2 (pruebas): sustos nuevos -->
+<div class="sheet" id="scares">
+  <div class="grp">
+    <div class="cap">Sustos nuevos</div>
+    <button data-k="mente">Entrar en tu mente (dedo)</button>
+    <button data-k="apagado">Apagado falso</button>
+    <button data-k="llamada">Llamada de Desconocido</button>
+    <button data-k="cruz">Dibuja una cruz</button>
+    <button data-k="verme">¿Quieres verme? (cámara)</button>
+    <button data-k="congelada">Imagen congelada (selfie)</button>
+    <button data-k="detras">Mira detrás de ti (selfie)</button>
+    <button data-k="foto">Foto final «Ya te tengo»</button>
+    <button data-k="sangre">Dedo en la cámara</button>
+    <button data-k="posesion">Posesión</button>
+    <button data-k="rincon">La niña del rincón</button>
+    <button data-k="parar">Parar el susto</button>
+  </div>
+  <div class="grp"><button class="cancel" data-act="close">Cancelar</button></div>
+</div>
+<!-- «Mover a…»: cada carpeta es una frase del espíritu (en el mismo orden que en la web de la víctima) -->
+<div class="sheet" id="folders">
+  <div class="grp">
+    <div class="cap">Mover a una carpeta</div>
+    <button data-line="-1">Recientes</button>
+    <button data-line="0">Estoy cerca</button>
+    <button data-line="1">No tengas miedo</button>
+    <button data-line="2">Quiero sentirte</button>
+    <button data-line="3">Silencio</button>
+    <button data-line="4">Ya están cerca</button>
+    <button data-line="5">Nana</button>
+    <button data-line="6">La la la</button>
+    <button data-line="7">Mamá</button>
+    <button data-line="8">Sola</button>
+  </div>
+  <div class="grp"><button class="cancel" data-act="close">Cancelar</button></div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+// Respuestas rápidas disfrazadas de notas: el título es lo que dirá la voz
+const PINNED = [['Sí', '10:42', 'Sin texto adicional'], ['No', 'ayer', 'Sin texto adicional'], ['Mira detrás de ti', 'lun.', 'Sin texto adicional']];
+const NOTES = [['Ya lo sabes', 'dom.', 'Sin texto adicional'], ['No estás solo', 'sáb.', 'Sin texto adicional'],
+               ['Pronto', 'vie.', 'Sin texto adicional'], ['Nunca', 'jue.', 'Sin texto adicional'], ['Pregunta otra vez', 'mié.', 'Sin texto adicional']];
+function noteEl([title, when, prev]){
+  const b = document.createElement('button'); b.className = 'note'; b.dataset.say = title;
+  b.innerHTML = '<b></b><span><i></i></span>';
+  b.querySelector('b').textContent = title; b.querySelector('i').textContent = when;
+  b.querySelector('span').append(prev);
+  return b;
+}
+PINNED.forEach(n => $('pinned').appendChild(noteEl(n)));
+NOTES.forEach(n => $('notes').appendChild(noteEl(n)));
+
+// ---------- Enlace entre móviles ----------
+const WORDS = { dormant: 'en reposo', waking: 'despertando', hand: 'esperando el dedo', holding: 'dedo puesto',
+                ask: 'pide la pregunta', listening: 'escuchando', answering: 'respondiendo', speaking: 'hablando', idle: 'en calma', bye: 'despidiéndose', mute: '⚠ ElevenLabs no responde' };
+// Conexión entre los dos móviles.
+//  · Mismo navegador (sala de pruebas): BroadcastChannel.
+//  · Móviles distintos: Firebase Realtime Database (Google), sin servidor propio.
+//    Cada mensaje se guarda un momento en rooms/<nº>/m y el otro lo recibe al instante (EventSource).
+// Cada mensaje lleva un id para no procesarlo dos veces si llega por los dos caminos.
+const FB = 'https://anima-voz-default-rtdb.europe-west1.firebasedatabase.app';
+function makeLink(me, onMsg){
+  let room = null, es = null, online = false, retry = null, fresh = false;
+  const seen = new Set();
+  const deliver = m => {
+    if (!m || m.room !== room || m.from === me) return;
+    if (m.id) { if (seen.has(m.id)) return; seen.add(m.id); if (seen.size > 400) seen.clear(); }
+    onMsg(m);
+  };
+  const bc = 'BroadcastChannel' in window ? new BroadcastChannel('anima-voz') : null;
+  if (bc) bc.onmessage = e => deliver(e.data);
+  const url = (r, k) => FB + '/rooms/' + r + '/m' + (k ? '/' + k : '') + '.json';
+  const del = (r, k) => fetch(url(r, k), { method: 'DELETE' }).catch(() => {});
+  function take(r, k, v, initial){
+    if (!v || typeof v.d !== 'string') return;
+    let m; try { m = JSON.parse(v.d); } catch (e) { return; }
+    const age = Date.now() - (v.t || 0);
+    if (age > 120000) { del(r, k); return; }   // restos viejos: se limpian
+    if (initial && (!fresh || age > 20000)) { if (m.id) seen.add(m.id); return; }   // al entrar no se repite lo de antes
+    deliver(m);
+  }
+  function open(){
+    clearTimeout(retry); if (es) { try { es.close(); } catch (e) {} es = null; }
+    if (!online || !room || !window.EventSource) return;
+    const r = room, src = new EventSource(url(r));
+    es = src;
+    src.addEventListener('put', e => {
+      if (es !== src) return;
+      let p; try { p = JSON.parse(e.data); } catch (err) { return; }
+      if (p.path === '/') { const all = p.data || {}; Object.keys(all).forEach(k => take(r, k, all[k], true)); fresh = true; }
+      else take(r, p.path.slice(1), p.data, false);
+    });
+    src.onerror = () => { if (es === src && src.readyState === 2) { es = null; retry = setTimeout(open, 2000); } };
+  }
+  return {
+    setRoom(r){ if (r === room) return; room = r; fresh = false; open(); },
+    goOnline(){ if (online) return; online = true; open(); },
+    send(m){
+      if (!room) return;
+      const full = Object.assign({}, m, { room, from: me, id: Math.random().toString(36).slice(2) + Date.now().toString(36) });
+      if (bc) bc.postMessage(full);
+      if (!online) return;
+      const r = room;
+      fetch(url(r), { method: 'POST', body: JSON.stringify({ f: me, t: Date.now(), d: JSON.stringify(full) }) })
+        .then(res => res.ok ? res.json() : null).then(j => { if (j && j.name) setTimeout(() => del(r, j.name), 60000); }).catch(() => {});
+    },
+  };
+}
+// Publicada en internet: conecta los móviles. Abierta como archivo suelto: solo mismo navegador.
+const API = Promise.resolve(/^https?:$/.test(location.protocol) ? { anima: true, agente: true } : null);
+
+let room = null, vstate = null, joinTimer = null, flashTimer = null, flashMsg = '';
+function noteCount(){ return document.querySelectorAll('.note').length; }
+function paint(){
+  const dot = $('dot'), parts = [noteCount() + ' notas'];
+  if (room && !document.body.classList.contains('masked')) parts.push(flashMsg || (vstate ? WORDS[vstate] || vstate : (joinTimer ? 'buscando…' : 'sin señal')));
+  $('foot').textContent = parts.join(' · ');
+  dot.className = 'dot' + (!room ? '' : vstate === 'listening' ? ' wait' : vstate ? ' on' : '');
+  $('sheetCap').textContent = room ? 'Invocación ' + room : 'Sin invocación';
+}
+const link = makeLink('p', m => {
+  if (m.from !== 'v') return;
+  if (m.t === 'state') { vstate = m.s; clearTimeout(joinTimer); joinTimer = null; paint(); }
+  else if (m.t === 'ack') flash('guardado');
+  else if (m.t === 'said') flash('✓ dicho', 3500);
+  else if (m.t === 'consult') showAsk(String(m.q || ''));
+  else if (m.t === 'consulted') hideAsk();
+  else if (m.t === 'heard' || m.t === 'spoke') hear(m.t === 'heard' ? 'v' : 'e', String(m.text || ''));
+});
+API.then(j => { if (j) link.goOnline(); });
+function send(m){ if (room) link.send(m); }
+// Lo que dice la víctima (en blanco) y lo que contesta el espíritu (en gris): las últimas frases, la más nueva arriba
+function hear(who, text){
+  text = text.trim(); if (!text) return;
+  const box = $('heard'), e = box.querySelector('.empty'); if (e) e.remove();
+  const p = document.createElement('p'); p.className = who + ' new'; p.textContent = (who === 'v' ? '— ' : '') + text;
+  box.prepend(p); while (box.children.length > 8) box.lastChild.remove();
+  $('oido').classList.add('on');
+}
+// Vibración: apagada por defecto (si están juntos se notaría); útil para jugar a distancia
+let vib = false; try { vib = localStorage.getItem('notas-vib') === '1'; } catch (e) {}
+function buzz(p){ if (vib && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} }
+function paintVib(){ $('vibBtn').textContent = 'Vibrar: ' + (vib ? 'sí' : 'no'); }
+// La niña dice que «tiene que pedir permiso»: aparece la pregunta arriba y el teclado listo para escribir
+function showAsk(q){
+  $('askq').textContent = q ? '«' + q + '»' : 'Pregunta concreta';
+  $('ask').classList.add('on'); buzz([200, 80, 200]);
+  if (document.body.classList.contains('masked')) return;
+  const a = $('answer'); try { a.focus({ preventScroll: true }); } catch (e) { a.focus(); }
+  document.querySelector('.scroll').scrollTop = 0;
+}
+function hideAsk(){ $('ask').classList.remove('on'); }
+$('ask').addEventListener('click', e => {
+  const b = e.target.closest('.qbtn'); if (!b || needRoom()) return;
+  send({ t: 'cmd', k: b.dataset.qcmd }); if (b.dataset.qcmd === 'deny') hideAsk(); flash('sincronizando…', 1200);
+});
+// Invitar a distancia: número al azar, me conecto y comparto el enlace con el número dentro
+let invited = null;
+async function invite(){
+  const r = String(Math.floor(1000 + Math.random() * 9000)); invited = r; connect(r);
+  const url = new URL('./?sala=' + r, location.href).href;
+  try { if (navigator.share) { await navigator.share({ text: '¿Te atreves? Traza el círculo…', url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); flash('enlace copiado', 3000); } catch (e) { prompt('Copia el enlace', url); }
+}
+function clearHeard(){ $('heard').innerHTML = '<div class="empty">Sin texto adicional</div>'; $('oido').classList.remove('on'); }
+function flash(msg, ms = 2500){ flashMsg = msg; clearTimeout(flashTimer); flashTimer = setTimeout(() => { flashMsg = ''; paint(); }, ms); paint(); }
+function connect(r){
+  if (r !== room) { clearHeard(); hideAsk(); }
+  room = r; vstate = null; try { localStorage.setItem('notas-sala', r); } catch (e) {}
+  link.setRoom(r);
+  clearTimeout(joinTimer); joinTimer = setTimeout(() => { joinTimer = null; paint(); }, 1500);
+  send({ t: 'join' }); paint();
+}
+// Mientras no conteste, se vuelve a llamar cada 2 s (por si la víctima recarga o abre más tarde)
+setInterval(() => { if (room && !vstate) send({ t: 'join' }); }, 2000);
+
+// El buscador sirve para teclear el número de invocación
+const q = $('q');
+q.addEventListener('input', () => {
+  const d = q.value.replace(/\D/g, '');
+  if (d.length === 4 && d === q.value.trim()) { connect(d); q.value = ''; q.blur(); }
+});
+q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); q.blur(); } });
+
+function needRoom(){
+  if (room && vstate) return false;
+  const s = $('search'); s.classList.remove('bad'); void s.offsetWidth; s.classList.add('bad');
+  flash(room ? 'sin señal: revisa el número' : 'escribe el número', 3000);
+  if (room && room !== invited) { room = null; paint(); }
+  q.focus(); return true;
+}
+// Exacto: la niña dice lo escrito palabra por palabra. Libre: lo dice a su manera.
+// (Las notas fijadas siempre van exactas; la pestaña solo afecta a lo que escribes.)
+let freeMode = false;
+$('modeBtn').addEventListener('click', () => { freeMode = !freeMode; $('modeLbl').textContent = freeMode ? 'a su manera' : 'exacto'; $('modeBtn').classList.toggle('free', freeMode); $('answer').focus(); });
+// Ocultar: tapa la conversación, los avisos y el estado por si alguien mira el móvil
+$('hideBtn').addEventListener('click', () => { document.body.classList.toggle('masked'); paint(); });
+function sendAnswer(text, el, free){
+  text = text.trim(); if (!text || needRoom()) return;
+  send(free ? { t: 'answer', text, free: true } : { t: 'answer', text }); hideAsk(); flash('guardando…');
+  if (el) { el.classList.add('sent'); setTimeout(() => el.classList.remove('sent'), 700); }
+  if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+}
+document.addEventListener('click', e => {
+  const n = e.target.closest('.note'); if (n) sendAnswer(n.dataset.say, n);
+  const t = e.target.closest('.tool'); if (t && !needRoom()) { send({ t: 'scare', k: t.dataset.scare }); flash('sincronizando…', 1200); }
+});
+$('compose').addEventListener('submit', e => {
+  e.preventDefault(); const a = $('answer'), text = a.value.trim(); if (!text) return;
+  sendAnswer(text, null, freeMode); if (!room) return;
+  // La respuesta queda guardada como una nota más, por si hay que repetirla
+  const el = noteEl([text, 'ahora', 'Sin texto adicional']); $('notes').prepend(el);
+  a.value = ''; a.blur(); paint();
+});
+
+// Hoja de opciones
+function sheet(open, id = 'sheet'){ ['sheet', 'folders', 'scares'].forEach(k => $(k).classList.toggle('open', open && k === id)); $('veil').classList.toggle('open', open); }
+$('moreBtn').addEventListener('click', () => sheet(true));
+$('veil').addEventListener('click', () => sheet(false));
+$('sheet').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  sheet(false);
+  if (b.dataset.cmd) { if (!needRoom()) { send({ t: 'cmd', k: b.dataset.cmd }); flash('sincronizando…', 1200); } }
+  else if (b.dataset.act === 'move') sheet(true, 'folders');
+  else if (b.dataset.act === 'scares') sheet(true, 'scares');
+  else if (b.dataset.act === 'invite') invite();
+  else if (b.dataset.act === 'vib') { vib = !vib; try { localStorage.setItem('notas-vib', vib ? '1' : '0'); } catch (e) {} paintVib(); buzz(30); }
+  else if (b.dataset.act === 'legend') document.body.classList.toggle('legend');
+  else if (b.dataset.act === 'room') { room = null; vstate = null; paint(); q.focus(); }
+});
+
+try { const r = localStorage.getItem('notas-sala'); if (/^\d{4}$/.test(r || '')) connect(r); } catch (e) {}
+$('folders').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  sheet(false);
+  if (b.dataset.line === undefined || needRoom()) return;
+  const i = parseInt(b.dataset.line, 10);
+  send(i >= 0 ? { t: 'cmd', k: 'phrase', i } : { t: 'cmd', k: 'phrase' }); flash('movida', 1500);
+});
+$('scares').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  sheet(false);
+  if (!b.dataset.k || needRoom()) return;
+  send({ t: 'scare', k: b.dataset.k }); flash('sincronizando…', 1200);
+});
+paintVib();
+paint();
+</script>
+</body>
+</html>

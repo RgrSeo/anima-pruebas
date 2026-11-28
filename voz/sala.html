@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ÁNIMA Voz · Sala de pruebas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Creepster&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#1a1010,#070606 70%);color:#cfc5b2;
+  font-family:'Cormorant Garamond',Georgia,serif;padding:20px 14px 30px}
+header{text-align:center;margin-bottom:16px}
+h1{font-family:Creepster,Georgia,serif;font-weight:400;letter-spacing:.08em;font-size:clamp(30px,6vw,46px);margin:0;color:#d9cfbd;text-shadow:0 0 18px rgba(160,10,10,.45)}
+.steps{max-width:780px;margin:8px auto 0;font-size:17px;line-height:1.45;color:#8d857a}
+.steps b{color:#cfc5b2;font-weight:500}
+.room{display:flex;gap:clamp(16px,4vw,44px);justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.device{display:flex;flex-direction:column;align-items:center;gap:8px}
+.device span{font-size:15px;font-style:italic;color:#7d766b}
+iframe{width:min(360px,44vw);height:min(740px,calc(100vh - 210px));min-height:560px;border:9px solid #161414;border-radius:34px;
+  background:#000;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 0 1px #2b2420}
+.bar{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.bar button,.bar a{font:500 16px 'Cormorant Garamond',Georgia,serif;color:#cfc5b2;background:#151110;border:1px solid #2b2420;border-radius:8px;
+  padding:8px 14px;cursor:pointer;text-decoration:none}
+.bar button:hover,.bar a:hover{border-color:#6b0d0d}
+@media (max-width:700px){ iframe{width:92vw;height:78vh} }
+</style>
+</head>
+<body>
+<header>
+  <h1>ÁNIMA Voz · Sala de pruebas</h1>
+  <p class="steps">
+    <b>1.</b> En el móvil de la víctima, <b>traza el círculo</b> con el ratón o el dedo para despertar al espíritu (con sonido). &nbsp;
+    <b>2.</b> En las Notas del cómplice, teclea en <b>Buscar</b> el número de invocación que sale abajo. &nbsp;
+    <b>3.</b> Cuando la voz lo pida, mantén el dedo sobre la huella. &nbsp;
+    <b>4.</b> Toca una nota o escribe una nueva y pulsa <b>Listo</b>: la voz la dirá. Los iconos de abajo son los sustos (el lápiz es el fuerte: raja el cristal); «···» tiene más opciones, como «Dedo… y susto».
+  </p>
+</header>
+<div class="room">
+  <div class="device"><iframe id="v" src="index.html" title="Móvil de la víctima" allow="autoplay; screen-wake-lock"></iframe><span>Móvil de la víctima</span></div>
+  <div class="device"><iframe id="p" src="notas.html" title="Móvil del cómplice"></iframe><span>Móvil del cómplice</span></div>
+</div>
+<div class="bar">
+  <button id="reload">Reiniciar las dos pantallas</button>
+  <a href="index.html" target="_blank" rel="noopener">Abrir la víctima sola</a>
+  <a href="notas.html" target="_blank" rel="noopener">Abrir el panel solo</a>
+</div>
+<script>
+document.getElementById('reload').addEventListener('click', () => {
+  ['v', 'p'].forEach(id => { const f = document.getElementById(id); f.src = f.getAttribute('src'); });
+});
+</script>
+</body>
+</html>
