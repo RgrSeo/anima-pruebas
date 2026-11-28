@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#030405">
+<meta name="robots" content="noindex">
+<title>ÁNIMA · Prototipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Creepster&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap">
+<style>
+:root{
+  --bg:#030405; --bone:#c9d0d3; --dim:#69727a; --blood:#7d0a0a; --red:#d4141c;
+  --line:#2b2420; --serif:'Cormorant Garamond',Georgia,'Times New Roman',serif; --sc:'Creepster',Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--bone);font-family:var(--serif)}
+body{overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer}
+
+/* ---------- Ambiente (igual que la app) ---------- */
+.layer{position:fixed;inset:0;pointer-events:none}
+#fog{z-index:0;overflow:hidden;opacity:.36}
+.fogl{position:absolute;top:-10%;left:0;width:200%;height:120%;background-repeat:repeat-x;background-size:50% 100%;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='600'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.004 .009' numOctaves='4' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .6  0 0 0 0 .58  0 0 0 1.4 -.55'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+  animation:fog 70s linear infinite}
+.fogl.b{opacity:.6;animation-duration:110s;animation-direction:reverse;top:5%;filter:blur(2px)}
+@keyframes fog{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+#grain{z-index:12;opacity:.07;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation:grain .6s steps(4) infinite}
+@keyframes grain{0%{background-position:0 0}25%{background-position:-37px 21px}50%{background-position:52px -44px}75%{background-position:-18px 63px}}
+#vignette{z-index:5;background:radial-gradient(ellipse at 50% 42%,rgba(170,195,205,.06),transparent 50%),
+  radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.92) 100%);animation:breathe 7s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:1}50%{opacity:.82}}
+#blackout{z-index:7;background:#000;opacity:0;transition:opacity 1.8s ease-in-out}
+body.vanish #blackout{opacity:1}
+#scan{z-index:12;background:repeating-linear-gradient(to bottom,rgba(255,255,255,.035) 0 1px,transparent 1px 3px);animation:scanroll 7s linear infinite}
+@keyframes scanroll{to{background-position:0 240px}}
+#static{position:fixed;inset:0;z-index:7;width:100%;height:100%;pointer-events:none;opacity:0;image-rendering:pixelated}
+#flash{z-index:16;background:radial-gradient(ellipse at center,rgba(235,242,246,.7),rgba(30,36,40,.85));opacity:0}
+#flash.on{animation:flash 1.1s ease-out}
+@keyframes flash{0%{opacity:0}8%{opacity:.85}20%{opacity:.25}30%{opacity:.6}100%{opacity:0}}
+#crack{position:fixed;inset:0;z-index:16;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 2.5s}
+#crack.on{opacity:1;transition:none}
+#crack path{fill:none;stroke-linecap:round;stroke-linejoin:round;animation:crackdraw .28s ease-out forwards}
+@keyframes crackdraw{to{stroke-dashoffset:0}}
+
+/* La niña del rincón: aparece muy tenue entre la niebla */
+#amb{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;opacity:0;pointer-events:none;
+  mix-blend-mode:screen;filter:grayscale(1) contrast(1.3) blur(1.2px);transition:opacity 1.6s ease-in-out}
+
+/* ---------- Escena principal: el rostro en el humo ---------- */
+.stage{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(16px + env(safe-area-inset-top)) 18px calc(20vh + env(safe-area-inset-bottom))}
+.stage.shake{animation:shake .5s}
+@keyframes shake{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(3px,-2px)}30%,50%,70%{transform:translate(-4px,2px)}40%,60%{transform:translate(4px,-1px)}}
+.orbwrap{position:relative;width:min(94vw,62vh,470px);aspect-ratio:1;display:grid;place-items:center}
+.orb{position:absolute;inset:6%;border-radius:50%;
+  background:radial-gradient(circle,rgba(200,212,218,.13),rgba(120,135,142,.06) 45%,transparent 70%);
+  transform:scale(calc(.78 + var(--lvl,0) * .75));filter:blur(6px)}
+.smoke{position:absolute;inset:0;border-radius:50%;opacity:.55;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='4' seed='11'/><feColorMatrix values='0 0 0 0 .7  0 0 0 0 .74  0 0 0 0 .77  0 0 0 1.5 -.62'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+  background-size:cover;-webkit-mask:radial-gradient(circle,#000 22%,transparent 66%);mask:radial-gradient(circle,#000 22%,transparent 66%);
+  animation:spin 46s linear infinite}
+.smoke.b{inset:-10%;opacity:.35;animation-duration:73s;animation-direction:reverse}
+.smoke.c{inset:4%;opacity:0;z-index:3;transition:opacity 1.5s}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* La cara de la niña: foto, deshecha en humo con el mismo filtro de la app */
+.face{position:absolute;inset:-6%;width:112%;height:112%;opacity:0;pointer-events:none;overflow:visible;mix-blend-mode:screen;
+  filter:grayscale(.3) contrast(1.08);animation:float 13s ease-in-out infinite;z-index:2}
+@keyframes float{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(-2%,1.5%) scale(1.03)}66%{transform:translate(1.5%,-1%) scale(.98)}}
+
+/* Subtítulos (los de la app) */
+#subs{position:fixed;left:0;right:0;bottom:calc(7vh + env(safe-area-inset-bottom));z-index:20;margin:0 auto;width:100%;max-width:620px;
+  min-height:4.4em;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;text-align:center;
+  font-style:italic;font-size:clamp(21px,5.6vw,31px);line-height:1.3;color:#e2e9ec;padding:0 18px;pointer-events:none;
+  animation:echo 5s ease-in-out infinite}
+@keyframes echo{0%,100%{text-shadow:0 0 14px rgba(190,215,226,.5),3px 1px 7px rgba(200,225,235,.18),-3px -1px 9px rgba(200,225,235,.12)}
+  50%{text-shadow:0 0 20px rgba(190,215,226,.65),-5px 2px 8px rgba(200,225,235,.2),5px -2px 10px rgba(200,225,235,.14)}}
+#subs .w{display:inline-block;white-space:nowrap;margin:0 .14em}
+#subs .l{display:inline-block;opacity:0;animation:materialize 1.6s cubic-bezier(.2,.7,.2,1) forwards,waver var(--wd,4s) ease-in-out infinite;
+  animation-delay:var(--d0,0s),var(--d1,1.6s)}
+@keyframes materialize{0%{opacity:0;filter:blur(12px);transform:translateY(10px) scale(1.5)}60%{opacity:1;filter:blur(1px)}100%{opacity:1;filter:blur(0);transform:none}}
+@keyframes waver{0%,100%{opacity:1;transform:translate(0,0)}25%{transform:translate(.6px,-1px)}50%{transform:translate(-.5px,.8px)}
+  90%{opacity:1}92%{opacity:.3}94%{opacity:1}96%{opacity:.6}97%{opacity:1}}
+#subs.fade .l{animation:dissolve 1.4s ease-in forwards;animation-delay:var(--dd,0s)}
+@keyframes dissolve{0%{opacity:1;filter:blur(0);transform:none}100%{opacity:0;filter:blur(10px);transform:translateY(-22px) scale(1.25)}}
+
+/* Interferencias */
+.stage.g-flicker{animation:gflick .5s steps(1)}
+@keyframes gflick{0%{filter:brightness(.4)}20%{filter:brightness(1.3)}35%{filter:brightness(.2)}55%{filter:brightness(1)}70%{filter:brightness(.6)}100%{filter:none}}
+.stage.g-roll{animation:groll .45s cubic-bezier(.3,0,.2,1)}
+@keyframes groll{0%{transform:translateY(0)}30%{transform:translateY(-14%)}31%{transform:translateY(12%)}100%{transform:translateY(0)}}
+.stage.g-chroma{filter:drop-shadow(5px 0 rgba(255,40,40,.55)) drop-shadow(-5px 0 rgba(40,220,255,.55))}
+body.glitch .stage{animation:tear .42s steps(1) infinite}
+@keyframes tear{0%{transform:none;clip-path:none;filter:none}
+  14%{transform:translate(-8px,0) skewX(5deg);clip-path:inset(12% 0 52% 0);filter:drop-shadow(4px 0 rgba(255,40,40,.6)) drop-shadow(-4px 0 rgba(40,220,255,.6))}
+  28%{transform:translate(10px,2px);clip-path:inset(46% 0 16% 0);filter:contrast(1.8)}
+  42%{transform:translate(-3px,-1px);clip-path:none}
+  57%{transform:translate(6px,0) skewX(-7deg);clip-path:inset(68% 0 4% 0)}
+  71%{transform:scaleY(1.04);clip-path:inset(0 0 78% 0);filter:brightness(1.8)}
+  86%{transform:translate(-2px,1px);clip-path:none;filter:none}}
+
+/* ---------- Capa de los sustos ---------- */
+#scene{position:fixed;inset:0;z-index:10;display:none;background:#000;overflow:hidden;touch-action:none}
+#scene.on{display:block}
+#scene video,#scene canvas,#scene .full{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#scene .mirror{transform:scaleX(-1)}
+.ghostface{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;mix-blend-mode:screen;
+  filter:grayscale(.5) contrast(1.25) blur(1.5px);-webkit-mask:radial-gradient(ellipse 48% 42% at 50% 46%,#000 40%,transparent 100%);
+  mask:radial-gradient(ellipse 48% 42% at 50% 46%,#000 40%,transparent 100%)}
+.close{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:5;width:44px;height:44px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.35);color:rgba(255,255,255,.4);font:20px var(--sans)}
+
+/* 1 · Dedo: «Quiero entrar en tu mente» */
+.s-mente{background:radial-gradient(ellipse at 50% 45%,#0b0d0f,#000 75%)!important}
+.print{position:absolute;left:50%;top:44%;width:min(34vw,150px);aspect-ratio:5/6;transform:translate(-50%,-50%);opacity:0;transition:opacity 1s;pointer-events:none}
+.s-mente.want .print{opacity:1}
+.s-mente.holding .print{opacity:0;transition-duration:.25s}
+.print svg{width:100%;height:100%;overflow:visible;animation:printpulse 2.4s ease-in-out infinite}
+@keyframes printpulse{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:.85;transform:scale(1.06)}}
+
+/* 2 · Apagado falso: cámara de vigilancia */
+.s-off{background:#000!important;cursor:none}
+.s-off video{opacity:0;object-fit:contain!important;filter:grayscale(1) contrast(1.4) brightness(.8) blur(.5px);transition:opacity 1.4s ease-in}
+.s-off.cam video{opacity:.42}
+.s-off.cut video{opacity:0;transition:none}
+.s-off::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.4s;
+  background:repeating-linear-gradient(to bottom,rgba(255,255,255,.05) 0 1px,transparent 1px 3px)}
+.s-off.cam::after{opacity:1}
+.osd{position:absolute;left:18px;top:calc(16px + env(safe-area-inset-top));font:12px/1 ui-monospace,Menlo,Consolas,monospace;
+  letter-spacing:.08em;color:#d7dcde;opacity:0;transition:opacity 1.4s}
+.s-off.cam .osd{opacity:.45}
+.s-off.cut .osd{opacity:0;transition:none}
+
+/* 3 · Llamada falsa */
+.s-call{font-family:var(--sans);color:#fff;background:linear-gradient(170deg,#24323b,#0d1317 60%,#07090b)!important}
+.call{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  padding:calc(64px + env(safe-area-inset-top)) 24px calc(54px + env(safe-area-inset-bottom))}
+.c-lbl{font-size:15px;opacity:.7;letter-spacing:.02em}
+.c-name{font-size:34px;font-weight:400;margin:10px 0 6px;letter-spacing:.01em}
+.c-num{font-size:15px;opacity:.6;font-variant-numeric:tabular-nums}
+.c-av{margin-top:9vh;width:112px;height:112px;border-radius:50%;background:#3a4851;display:grid;place-items:center;position:relative}
+.c-av svg{width:64px;height:64px;fill:#7d8b94}
+.ringing .c-av::before,.ringing .c-av::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,.25);animation:ringpulse 2s ease-out infinite}
+.ringing .c-av::after{animation-delay:1s}
+@keyframes ringpulse{to{transform:scale(1.9);opacity:0}}
+.c-btns{margin-top:auto;width:100%;max-width:340px;display:flex;justify-content:space-between}
+.c-btns button{width:74px;height:74px;border-radius:50%;border:0;display:grid;place-items:center}
+.c-btns svg{width:32px;height:32px;fill:#fff}
+.c-no{background:#e5484d}.c-yes{background:#30a46c;animation:bob 1.2s ease-in-out infinite}
+.c-no svg{transform:rotate(135deg)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.c-cap{width:100%;max-width:340px;display:flex;justify-content:space-between;margin-top:10px;font-size:13px;opacity:.75}
+.c-cap span{width:74px;text-align:center}
+.talking .c-yes,.talking .c-cap span:last-child,.ended .c-btns,.ended .c-cap{visibility:hidden}
+.talking .c-btns{justify-content:center}.talking .c-cap{justify-content:center}
+.talking .c-av{box-shadow:0 0 0 0 rgba(255,255,255,.2);animation:talkglow 2.4s ease-in-out infinite}
+@keyframes talkglow{50%{box-shadow:0 0 30px 6px rgba(160,190,205,.18)}}
+
+/* 4 · Cruz */
+.s-cruz{background:radial-gradient(ellipse at 50% 45%,#0c0e10,#000 75%)!important}
+.s-cruz canvas.draw{transition:transform 2.6s cubic-bezier(.6,0,.3,1),filter 2.6s}
+.s-cruz canvas.draw.inv{transform:rotate(180deg)}
+.s-cruz video{opacity:0;transition:opacity .4s}
+.s-cruz.end video{opacity:1}
+.s-cruz.end canvas{opacity:0;transition:opacity .6s}
+
+/* 5 · ¿Quieres verme? */
+.s-verme video{filter:grayscale(.55) brightness(.58) contrast(1.2)}
+.s-verme canvas.mist{filter:blur(7px)}
+
+/* 6 · Imagen congelada */
+.s-cong video{filter:grayscale(.25) brightness(.9)}
+.s-cong canvas{display:none;transform-origin:50% 42%}
+.s-cong canvas.on{display:block}
+.s-cong canvas.sink{transform:scale(1.08);filter:grayscale(.75) brightness(.6) contrast(1.15);transition:transform 6s linear,filter 6s linear}
+.blk{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+.blk.on{opacity:1}
+
+/* 7 · Mira detrás de ti */
+.s-detras video{filter:grayscale(.3) brightness(.85) contrast(1.05)}
+.gh{position:absolute;width:min(50vw,330px);aspect-ratio:1;opacity:0;pointer-events:none;mix-blend-mode:screen;
+  filter:grayscale(1) contrast(1.35) brightness(.85) blur(1.3px);
+  -webkit-mask:radial-gradient(ellipse 46% 52% at 50% 46%,#000 45%,transparent 100%);mask:radial-gradient(ellipse 46% 52% at 50% 46%,#000 45%,transparent 100%)}
+.gh.a1{animation:gh1 5.2s ease-in-out forwards}
+@keyframes gh1{0%{opacity:0}45%{opacity:.46}84%{opacity:.48}85%,100%{opacity:0}}
+.gh.a2{animation:gh2 1.9s ease-out forwards}
+@keyframes gh2{0%{opacity:0}22%{opacity:.62}80%{opacity:.62}81%,100%{opacity:0}}
+
+/* 8 · Foto final */
+.s-foto canvas{opacity:0;animation:fotoin 2.6s ease-in forwards}
+@keyframes fotoin{0%{opacity:0}40%{opacity:.5}44%{opacity:.1}52%{opacity:.7}56%{opacity:.3}100%{opacity:1}}
+.yt{position:absolute;left:0;right:0;bottom:calc(16vh + env(safe-area-inset-bottom));text-align:center;font:italic 500 clamp(40px,12vw,64px)/1 var(--serif);
+  color:#eef2f3;opacity:0;text-shadow:0 0 18px rgba(0,0,0,.9),0 0 30px rgba(190,215,226,.4)}
+.yt.on{animation:materialize 2.4s cubic-bezier(.2,.7,.2,1) forwards}
+
+/* 9 · Dedo sobre la cámara */
+.s-sangre .red{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(200,0,0,.55),rgba(60,0,0,.95));
+  opacity:var(--red,0);mix-blend-mode:multiply}
+#scene canvas.ecg{top:auto;bottom:18vh;height:22vh}
+.bpm{position:absolute;left:0;right:0;top:calc(18px + env(safe-area-inset-top));text-align:center;font:14px/1.2 ui-monospace,Menlo,Consolas,monospace;
+  letter-spacing:.12em;color:#ffb3b3;opacity:0;transition:opacity .6s}
+.bpm b{display:block;font-size:44px;font-weight:400;letter-spacing:.02em;color:#ffdddd}
+.s-sangre.reading .bpm{opacity:.85}
+
+/* Susto: vídeo del grito a pantalla completa */
+#jump{position:fixed;inset:0;z-index:15;background:#000;display:none;pointer-events:none;overflow:hidden}
+#jump.on{display:block;animation:jfade 2.9s forwards}
+@keyframes jfade{0%,84%{opacity:1}100%{opacity:0}}
+#jump video{width:100%;height:100%;object-fit:cover;filter:contrast(1.25) brightness(1.15)}
+#jump.on video{animation:jumpshake .08s infinite}
+@keyframes jumpshake{0%{transform:translate(0,0) scale(1.06)}50%{transform:translate(-6px,4px) scale(1.08)}100%{transform:translate(5px,-3px) scale(1.06)}}
+
+/* Modos que limpian la pantalla */
+body.clean #grain,body.clean #scan,body.clean #subs{display:none}
+body.blank #grain,body.blank #scan,body.blank #subs{display:none}
+body.blank #panelBtn{opacity:.05}
+
+/* ---------- Panel del cómplice (solo en el prototipo) ---------- */
+#panelBtn{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom));left:8px;z-index:30;width:44px;height:44px;border-radius:10px;
+  background:rgba(0,0,0,.5);border:1px solid var(--line);opacity:.35;display:grid;place-items:center;padding:0}
+#panelBtn svg{width:20px;height:20px;fill:var(--bone)}
+#panel{position:fixed;inset:0;z-index:31;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+#panel[hidden]{display:none}
+.sheet{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#0d0f11;border:1px solid #23272a;border-bottom:0;border-radius:16px 16px 0 0;
+  padding:18px 14px calc(16px + env(safe-area-inset-bottom));font-family:var(--sans)}
+.sheet h2{font:500 15px var(--sans);margin:2px 4px 12px;color:#9aa3a8;letter-spacing:.02em}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grid button{min-height:58px;text-align:left;padding:10px 12px;border-radius:10px;background:#16191c;border:1px solid #262b2f;color:#dfe5e8;font:14px/1.25 var(--sans)}
+.grid button small{display:block;color:#7d878d;font-size:12px;margin-top:2px}
+.grid button.wide{grid-column:1/-1}
+.grid button:active{background:#22272b}
+.row{display:flex;gap:8px;margin-top:10px}
+.row button{flex:1;min-height:46px;border-radius:10px;border:1px solid #3a1d1d;background:#1d0d0d;color:#e7c9c9;font:14px var(--sans)}
+.note{font:12px/1.45 var(--sans);color:#6f797f;margin:12px 4px 0}
+
+/* ---------- Entrada ---------- */
+#intro{position:fixed;inset:0;z-index:40;background:#000;display:grid;place-items:center;text-align:center;padding:24px}
+#intro[hidden]{display:none}
+#intro h1{font:400 clamp(56px,18vw,96px)/1 var(--sc);letter-spacing:.06em;margin:0;color:#cfd6d9;text-shadow:0 0 24px rgba(190,215,226,.25)}
+#intro p{margin:12px auto 0;max-width:30ch;color:var(--dim);font-style:italic;font-size:19px}
+#go{margin-top:34px;font:22px var(--sc);letter-spacing:.14em;padding:14px 30px;border-radius:8px;color:var(--bone);border:1px solid #5a0808;
+  background:linear-gradient(#3a0606,#140202);animation:pulse 3.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 rgba(200,10,10,0)}50%{box-shadow:0 0 22px rgba(200,10,10,.28)}}
+#intro .warn{font:13px/1.5 var(--sans);font-style:normal;margin-top:26px;color:#5f686e}
+
+@media (prefers-reduced-motion:reduce){
+  .fogl,#grain,#vignette,.smoke,.stage.shake,#scan,body.glitch .stage,.face,#jump.on video{animation:none}
+}
+</style>
+</head>
+<body>
+<div class="layer" id="fog"><div class="fogl a"></div><div class="fogl b"></div></div>
+<video id="amb" src="media/rincon.mp4" muted playsinline preload="auto" aria-hidden="true"></video>
+
+<main class="stage" id="stage">
+  <div class="orbwrap">
+    <div class="orb" id="orb"></div>
+    <div class="smoke"></div><div class="smoke b"></div>
+    <svg class="face" id="face" viewBox="0 0 300 300" aria-hidden="true">
+      <defs>
+        <filter id="ecto" x="-20%" y="-20%" width="140%" height="140%">
+          <feTurbulence type="fractalNoise" baseFrequency=".012 .02" numOctaves="3" seed="4" result="n">
+            <animate attributeName="baseFrequency" dur="11s" values=".012 .02;.017 .03;.012 .02" repeatCount="indefinite"/>
+          </feTurbulence>
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+        <radialGradient id="melt" cx="50%" cy="44%" r="50%"><stop offset=".42" stop-color="#fff"/><stop offset=".78" stop-color="#555"/><stop offset="1" stop-color="#000"/></radialGradient>
+        <mask id="meltMask"><rect width="300" height="300" fill="url(#melt)"/></mask>
+      </defs>
+      <g filter="url(#ecto)" mask="url(#meltMask)">
+        <image id="faceA" href="media/cara.jpg" x="0" y="0" width="300" height="300"/>
+        <image id="faceB" href="media/cara-negra.jpg" x="0" y="0" width="300" height="300" opacity="0"/>
+      </g>
+    </svg>
+    <div class="smoke c" id="veil"></div>
+  </div>
+</main>
+
+<div class="layer" id="blackout"></div>
+<div class="layer" id="vignette"></div>
+<canvas id="static" aria-hidden="true"></canvas>
+
+<div id="scene"></div>
+
+<div id="jump" aria-hidden="true"><video id="jumpV" src="media/grito.mp4" poster="media/cara-grito.jpg" muted playsinline preload="auto"></video></div>
+<div class="layer" id="flash"></div>
+<svg id="crack" aria-hidden="true"></svg>
+<div class="layer" id="scan"></div>
+<div class="layer" id="grain"></div>
+<div id="subs"></div>
+
+<button id="panelBtn" aria-label="Panel del cómplice"><svg viewBox="0 0 20 20"><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></svg></button>
+<div id="panel" hidden>
+  <div class="sheet" role="dialog" aria-label="Panel del cómplice">
+    <h2>Panel del cómplice · prototipo</h2>
+    <div class="grid">
+      <button data-s="hablar">Que hable<small>Una frase de la niña</small></button>
+      <button data-s="rincon">La niña del rincón<small>Aparece en la niebla</small></button>
+      <button data-s="mente">1 · Entrar en tu mente<small>Dedo, venas y susto</small></button>
+      <button data-s="apagado">2 · Apagado falso<small>Negro, silencio… y ella</small></button>
+      <button data-s="llamada">3 · Llamada falsa<small>Desconocido</small></button>
+      <button data-s="cruz">4 · Dibuja una cruz<small>Se da la vuelta</small></button>
+      <button data-s="verme">5 · ¿Quieres verme?<small>Cámara trasera · niebla</small></button>
+      <button data-s="congelada">6 · Imagen congelada<small>Cámara delantera</small></button>
+      <button data-s="detras">7 · Mira detrás de ti<small>Cámara delantera</small></button>
+      <button data-s="foto">8 · Foto final<small>«Ya te tengo»</small></button>
+      <button data-s="sangre" class="wide">9 · Dedo sobre la cámara<small>«Estoy leyendo tu sangre» · flash en Android</small></button>
+    </div>
+    <div class="row"><button id="stopBtn">Parar el susto</button><button id="closeBtn">Cerrar</button></div>
+    <p class="note">En la app de verdad esto lo maneja el cómplice desde su móvil. Las imágenes de la cámara y la foto se quedan solo en este móvil: no se guardan ni se envían. La voz es la del navegador (provisional); en la app sería tu voz de ElevenLabs.</p>
+  </div>
+</div>
+
+<div id="intro">
+  <div>
+    <h1>ÁNIMA</h1>
+    <p>Prototipo de sustos</p>
+    <button id="go">Entrar</button>
+    <p class="warn">No apto para cardíacos · Sube el volumen · Mejor a oscuras</p>
+  </div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const R = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const body = document.body, stage = $('stage');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const angDiff = (a, b) => ((a - b + 540) % 360 + 360) % 360 - 180;
+function vibrate(p){ try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+const DPR = () => Math.min(2, devicePixelRatio || 1);
+function fitCanvas(cv){ const d = DPR(); cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d); const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); return c; }
+
+// ================= SONIDO (Web Audio, sin archivos; el de la app) =================
+const Sound = (() => {
+  let ctx = null, master, bus, nb, started = false, droneOut = null, swellT = null, hushed = false;
+  function impulse(dur, decay){
+    const len = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
+    return b;
+  }
+  function init(){
+    if (ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    bus = ctx.createGain(); bus.connect(master);
+    const conv = ctx.createConvolver(); conv.buffer = impulse(3.8, 2.4);
+    const wet = ctx.createGain(); wet.gain.value = .5; bus.connect(conv); conv.connect(wet); wet.connect(master);
+    const len = ctx.sampleRate * 2; nb = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = nb.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return true;
+  }
+  const ready = () => ctx && started;
+  const noise = () => { const s = ctx.createBufferSource(); s.buffer = nb; s.loop = true; return s; };
+  function env(g, t, a, peak, d){ g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+  function drone(){
+    droneOut = ctx.createGain(); droneOut.gain.value = 0; droneOut.connect(bus);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 170; lp.Q.value = 3; lp.connect(droneOut);
+    [[43.65,'sawtooth',.11],[44.1,'sawtooth',.1],[65.4,'sine',.1],[87.3,'triangle',.025]].forEach(([f, ty, v]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = ty; o.frequency.value = f; g.gain.value = v; o.connect(g); g.connect(lp); o.start(); });
+    swell(R(.5, .8), 6, R(6, 10));
+  }
+  function swell(peak = R(.45, .9), up = R(6, 11), hold = R(4, 10)){
+    if (!droneOut || hushed) return; clearTimeout(swellT);
+    const t = ctx.currentTime, g = droneOut.gain, down = R(7, 12), rest = R(15, 35);
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(peak, t + up); g.setValueAtTime(peak, t + up + hold); g.linearRampToValueAtTime(0, t + up + hold + down);
+    swellT = setTimeout(() => swell(), (up + hold + down + rest) * 1000);
+  }
+  // Silencio total (para el apagado y los sustos callados) y vuelta del zumbido
+  function hush(on){
+    if (!ctx || !droneOut || hushed === on) return; hushed = on; clearTimeout(swellT);
+    const g = droneOut.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+    if (on) g.linearRampToValueAtTime(0, t + .06); else swell(R(.4, .6), 3, R(5, 8));
+  }
+  function thump(t, f0 = 70, v = .55){
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(38, t + .25);
+    env(g, t, .008, v, .3); o.connect(g); g.connect(master); o.start(t); o.stop(t + .4);
+  }
+  function heartbeat(k = 1){ if (!ready()) return; const t = ctx.currentTime; thump(t, 65, .6 * k); thump(t + .2, 58, .45 * k); }
+  function creak(){
+    if (!ready()) return; const t = ctx.currentTime, dur = R(1.4, 2.2);
+    const o = ctx.createOscillator(), am = ctx.createOscillator(), amg = ctx.createGain(), g = ctx.createGain(), bp = ctx.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(R(85, 110), t); o.frequency.linearRampToValueAtTime(R(55, 70), t + dur);
+    am.type = 'square'; am.frequency.setValueAtTime(R(22, 30), t); am.frequency.linearRampToValueAtTime(R(9, 14), t + dur);
+    amg.gain.value = .5; am.connect(amg); amg.connect(g.gain);
+    bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 4;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .15); g.gain.linearRampToValueAtTime(0, t + dur);
+    const out = ctx.createGain(); out.gain.value = .5;
+    o.connect(bp); bp.connect(g); g.connect(out); out.connect(bus); o.start(t); am.start(t); o.stop(t + dur); am.stop(t + dur);
+  }
+  function scream(){
+    if (!ready()) return; const t = ctx.currentTime;
+    const n = noise(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); bp.type = 'bandpass'; bp.Q.value = 3;
+    bp.frequency.setValueAtTime(900, t); bp.frequency.exponentialRampToValueAtTime(3200, t + .35); bp.frequency.exponentialRampToValueAtTime(1800, t + 1.3);
+    env(g, t, .02, .55, 1.3); n.connect(bp); bp.connect(g); g.connect(bus); n.start(t); n.stop(t + 1.5);
+    const o = ctx.createOscillator(), og = ctx.createGain(), sh = ctx.createWaveShaper(); o.type = 'sawtooth';
+    const c = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; c[i] = Math.tanh(x * 6); } sh.curve = c;
+    o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(1250, t + .3); o.frequency.exponentialRampToValueAtTime(700, t + 1.3);
+    const vib = ctx.createOscillator(), vg = ctx.createGain(); vib.frequency.value = 9; vg.gain.value = 40; vib.connect(vg); vg.connect(o.frequency);
+    env(og, t, .02, .18, 1.3); o.connect(sh); sh.connect(og); og.connect(bus); o.start(t); vib.start(t); o.stop(t + 1.5); vib.stop(t + 1.5);
+  }
+  function stinger(){
+    if (!ready()) return; const t = ctx.currentTime;
+    const lp = ctx.createBiquadFilter(), out = ctx.createGain(), sh = ctx.createWaveShaper();
+    const curve = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curve[i] = Math.tanh(x * 3); } sh.curve = curve;
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(4000, t); lp.frequency.exponentialRampToValueAtTime(250, t + 2.8);
+    env(out, t, .015, .45, 3); sh.connect(lp); lp.connect(out); out.connect(bus);
+    [110, 116.5, 155.6, 164.8, 233.1, 246.9].forEach(f => {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = f * R(.995, 1.005);
+      o.frequency.linearRampToValueAtTime(f * .94, t + 3); g.gain.value = .1; o.connect(g); g.connect(sh); o.start(t); o.stop(t + 3.2); });
+    const n = noise(), hp = ctx.createBiquadFilter(), ng = ctx.createGain(); hp.type = 'highpass'; hp.frequency.value = 2000;
+    env(ng, t, .005, .25, .6); n.connect(hp); hp.connect(ng); ng.connect(bus); n.start(t); n.stop(t + .8);
+    thump(t, 90, .9);
+  }
+  function staticNoise(ms = 400, lvl = .3){
+    if (!ready()) return; const t = ctx.currentTime, d = ms / 1000;
+    const n = noise(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); hp.type = 'highpass'; hp.frequency.value = 1200;
+    g.gain.setValueAtTime(0, t);
+    for (let x = 0; x < d; x += .025) g.gain.setValueAtTime(Math.random() < .55 ? lvl * R(.08, .22) : 0, t + x);
+    g.gain.setValueAtTime(0, t + d);
+    n.connect(hp); hp.connect(g); g.connect(master); n.start(t, R(0, 1.5)); n.stop(t + d + .05);
+  }
+  function shatter(){
+    if (!ready()) return; const t = ctx.currentTime;
+    const n = noise(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); hp.type = 'highpass'; hp.frequency.value = 3000;
+    env(g, t, .002, .5, .35); n.connect(hp); hp.connect(g); g.connect(bus); n.start(t); n.stop(t + .5);
+    for (let k = 0; k < 7; k++) {
+      const tt = t + R(0, .25), o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.value = R(2500, 6500);
+      env(og, tt, .001, R(.02, .05), R(.2, .6)); o.connect(og); og.connect(bus); o.start(tt); o.stop(tt + .8);
+    }
+  }
+  // Susurro: aire filtrado que entra y sale, muy cerca
+  function whisper(vol = .5, dur = 1.6){
+    if (!ready()) return; const t = ctx.currentTime;
+    const n = noise(), bp = ctx.createBiquadFilter(), bp2 = ctx.createBiquadFilter(), g = ctx.createGain();
+    bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 2.2; bp2.type = 'bandpass'; bp2.frequency.value = 900; bp2.Q.value = 3;
+    g.gain.setValueAtTime(0, t);
+    for (let x = 0; x < dur; x += .07) g.gain.linearRampToValueAtTime(Math.random() < .7 ? vol * R(.1, .35) : 0, t + x);
+    g.gain.linearRampToValueAtTime(0, t + dur + .1);
+    n.connect(bp); n.connect(bp2); bp.connect(g); bp2.connect(g); g.connect(bus); n.start(t); n.stop(t + dur + .2);
+  }
+  // Tono de llamada antiguo (440 + 480 Hz con temblor), en ráfagas
+  function ring(){
+    if (!ready()) return () => {};
+    const out = ctx.createGain(); out.gain.value = .2; out.connect(master);
+    function burst(){
+      const t = ctx.currentTime;
+      [0, .6].forEach(dt => {
+        const g = ctx.createGain(), trem = ctx.createGain(), am = ctx.createOscillator(), amg = ctx.createGain();
+        trem.gain.value = .5; am.type = 'square'; am.frequency.value = 20; amg.gain.value = .5; am.connect(amg); amg.connect(trem.gain);
+        g.gain.setValueAtTime(0, t + dt); g.gain.linearRampToValueAtTime(1, t + dt + .02); g.gain.setValueAtTime(1, t + dt + .4); g.gain.linearRampToValueAtTime(0, t + dt + .43);
+        [440, 480].forEach(f => { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(trem); o.start(t + dt); o.stop(t + dt + .45); });
+        trem.connect(g); g.connect(out); am.start(t + dt); am.stop(t + dt + .45);
+      });
+    }
+    burst(); const iv = setInterval(burst, 3000);
+    return () => { clearInterval(iv); const t = ctx.currentTime; out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value, t); out.gain.linearRampToValueAtTime(0, t + .05); };
+  }
+  // Ruido de línea durante la llamada
+  function line(){
+    if (!ready()) return () => {};
+    const n = noise(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), hum = ctx.createOscillator(), hg = ctx.createGain();
+    lp.type = 'bandpass'; lp.frequency.value = 1500; lp.Q.value = .6; g.gain.value = .03;
+    hum.frequency.value = 50; hg.gain.value = .012;
+    n.connect(lp); lp.connect(g); g.connect(master); hum.connect(hg); hg.connect(master); n.start(); hum.start();
+    const iv = setInterval(() => { g.gain.setTargetAtTime(Math.random() < .12 ? R(.08, .16) : R(.02, .04), ctx.currentTime, .02); }, 90);
+    return () => { clearInterval(iv); try { n.stop(); hum.stop(); } catch (e) {} };
+  }
+  function busy(){
+    if (!ready()) return; const t = ctx.currentTime;
+    for (let k = 0; k < 4; k++) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 425;
+      g.gain.setValueAtTime(0, t + k * .4); g.gain.linearRampToValueAtTime(.12, t + k * .4 + .01); g.gain.setValueAtTime(.12, t + k * .4 + .2); g.gain.linearRampToValueAtTime(0, t + k * .4 + .21);
+      o.connect(g); g.connect(master); o.start(t + k * .4); o.stop(t + k * .4 + .25); }
+  }
+  function start(){
+    if (!init()) return;
+    if (ctx.state === 'suspended') ctx.resume();
+    if (!started) { started = true; drone(); }
+    master.gain.cancelScheduledValues(ctx.currentTime); master.gain.linearRampToValueAtTime(.9, ctx.currentTime + 1.2);
+  }
+  return { start, hush, heartbeat, creak, scream, stinger, staticNoise, shatter, whisper, ring, line, busy, swell };
+})();
+
+// ================= SUBTÍTULOS (los de la app) =================
+const Subs = (() => {
+  const el = $('subs'); let t = null;
+  function show(text){
+    clearTimeout(t); el.className = ''; el.innerHTML = '';
+    const words = String(text).split(/\s+/).filter(Boolean), letters = words.join('').length;
+    const lstep = Math.min(85, text.length * 70 * .75 / Math.max(1, letters));
+    let k = 0;
+    words.forEach(w => {
+      const ws = document.createElement('span'); ws.className = 'w';
+      [...w].forEach(ch => {
+        const l = document.createElement('span'), d = k++ * lstep; l.className = 'l'; l.textContent = ch;
+        l.style.setProperty('--d0', d + 'ms'); l.style.setProperty('--d1', (d + 1600) + 'ms');
+        l.style.setProperty('--wd', R(2.6, 6.5).toFixed(2) + 's'); l.style.setProperty('--dd', R(0, .6).toFixed(2) + 's');
+        ws.appendChild(l);
+      });
+      el.appendChild(ws);
+    });
+  }
+  function clear(){ el.classList.add('fade'); clearTimeout(t); t = setTimeout(() => { el.innerHTML = ''; el.className = ''; }, 2100); }
+  return { show, clear };
+})();
+
+// ================= VOZ (provisional: la del navegador) =================
+const Voice = (() => {
+  let v = null, speaking = false, n = 0;
+  function choose(){ try { const vs = speechSynthesis.getVoices(); v = vs.find(x => /es[-_]ES/i.test(x.lang)) || vs.find(x => /^es/i.test(x.lang)) || null; } catch (e) {} }
+  try { choose(); speechSynthesis.addEventListener('voiceschanged', choose); } catch (e) {}
+  function unlock(){ try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
+  function say(text, o = {}){
+    const id = ++n;
+    if (o.subs !== false) Subs.show(text);
+    return new Promise(res => {
+      let done = false;
+      const fin = () => { if (done) return; done = true; if (id === n) { speaking = false; if (o.subs !== false) Subs.clear(); } res(); };
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text); if (v) u.voice = v; u.lang = (v && v.lang) || 'es-ES';
+        u.pitch = o.pitch ?? .55; u.rate = o.rate ?? .78; u.volume = o.vol ?? 1;
+        u.onend = fin; u.onerror = fin; speaking = true; speechSynthesis.speak(u);
+      } catch (e) {}
+      setTimeout(fin, 2600 + text.length * 120);
+    });
+  }
+  function stop(){ n++; speaking = false; try { speechSynthesis.cancel(); } catch (e) {} }
+  return { say, stop, unlock, get speaking(){ return speaking; } };
+})();
+
+// ================= EFECTOS COMUNES =================
+function shake(){ if (reduced) return; stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake'); }
+function flash(){ const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+let crackT = null;
+function crack(){
+  const svg = $('crack'), W = innerWidth, H = innerHeight;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const cx = R(W * .25, W * .75), cy = R(H * .28, H * .62), paths = [];
+  const P2 = (x, y) => x.toFixed(1) + ' ' + y.toFixed(1);
+  for (let i = 0; i < 10; i++) {
+    let a = i / 10 * Math.PI * 2 + R(-.25, .25), x = cx, y = cy, d = 'M' + P2(x, y);
+    const n = Math.floor(R(4, 9));
+    for (let k = 0; k < n; k++) {
+      a += R(-.45, .45); const len = R(25, 80); x += Math.cos(a) * len; y += Math.sin(a) * len; d += ' L' + P2(x, y);
+      if (Math.random() < .3) { const b = a + R(-1.3, 1.3), l = R(15, 50); paths.push('M' + P2(x, y) + ' L' + P2(x + Math.cos(b) * l, y + Math.sin(b) * l)); }
+    }
+    paths.push(d);
+  }
+  let ring = ''; const rr = R(18, 30);
+  for (let k = 0; k <= 12; k++) { const a = k / 12 * Math.PI * 2, q = rr * R(.8, 1.25); ring += (k ? ' L' : 'M') + P2(cx + Math.cos(a) * q, cy + Math.sin(a) * q); }
+  paths.push(ring);
+  svg.innerHTML = paths.map(d => `<path d="${d}" stroke="rgba(0,0,0,.6)" stroke-width="3.2"/><path d="${d}" stroke="rgba(240,235,225,.82)" stroke-width="1.1"/>`).join('')
+    + `<circle cx="${cx}" cy="${cy}" r="6" fill="rgba(255,255,255,.5)" style="filter:blur(3px)"/>`;
+  svg.querySelectorAll('path').forEach(p => { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; });
+  clearTimeout(crackT); svg.classList.add('on');
+  crackT = setTimeout(() => svg.classList.remove('on'), 4500);
+}
+// El grito: vídeo de la niña a pantalla completa + golpe de sonido + vibración
+const jumpEl = $('jump'), jumpV = $('jumpV');
+async function jump(){
+  try { jumpV.currentTime = 0; } catch (e) {}
+  jumpEl.classList.remove('on'); void jumpEl.offsetWidth; jumpEl.classList.add('on');
+  jumpV.play().catch(() => {});
+  Sound.stinger(); Sound.scream(); vibrate([260, 60, 480]); flash(); shake();
+  setTimeout(() => { crack(); Sound.shatter(); }, 180);
+  await wait(2900);
+  jumpEl.classList.remove('on'); jumpV.pause();
+  faceBoost = 1;
+}
+
+// ================= GLITCH (el de la app) =================
+const Glitch = (() => {
+  const cv = $('static'), cx = cv.getContext('2d'); cv.width = 180; cv.height = 320;
+  let until = 0, level = 0, raf = 0, bar = 0;
+  function frame(){
+    if (performance.now() > until) { cv.style.opacity = 0; body.classList.remove('glitch'); level = 0; raf = 0; return; }
+    cx.clearRect(0, 0, cv.width, cv.height);
+    if (level > .6) { cx.fillStyle = `rgba(0,0,0,${(.55 + Math.random() * .4).toFixed(2)})`; cx.fillRect(0, 0, cv.width, cv.height); }
+    for (let k = 0; k < 4; k++) { cx.fillStyle = `rgba(255,255,255,${(.15 + Math.random() * .4).toFixed(2)})`; cx.fillRect(0, Math.random() * cv.height, cv.width, Math.random() * 2 + .5); }
+    bar = (bar + 4) % (cv.height + 40); cx.fillStyle = 'rgba(0,0,0,.45)'; cx.fillRect(0, bar - 40, cv.width, 24);
+    raf = requestAnimationFrame(frame);
+  }
+  function hit(ms = R(160, 550), lvl = R(.12, .3), tear = true){
+    if (reduced || document.hidden) return;
+    until = Math.max(until, performance.now() + ms); level = Math.max(level, lvl);
+    cv.style.opacity = Math.min(1, .6 + level * .4).toFixed(2);
+    if (tear) body.classList.add('glitch');
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+  return { hit, lose: (ms = R(600, 1300)) => hit(ms, .92, true) };
+})();
+function stageFx(cls, ms){ if (reduced) return; stage.classList.remove(cls); void stage.offsetWidth; stage.classList.add(cls); setTimeout(() => stage.classList.remove(cls), ms); }
+const GLITCHES = {
+  tear: () => Glitch.hit(R(120, 380), R(.1, .25)), line: () => Glitch.hit(R(500, 900), .08, false),
+  flicker: () => stageFx('g-flicker', R(250, 600)), roll: () => stageFx('g-roll', 450), chroma: () => stageFx('g-chroma', R(150, 350)),
+};
+let started = false, cur = null;
+const idle = () => started && !cur && !Voice.speaking && !document.hidden && $('panel').hidden;
+(function glitchLoop(){
+  setTimeout(() => { if (idle() && !body.classList.contains('vanish')) GLITCHES[pick(Object.keys(GLITCHES))](); glitchLoop(); }, R(15000, 35000));
+})();
+// Cada poco la niña se va y la pantalla queda negra del todo
+(function vanishLoop(){
+  setTimeout(async () => {
+    if (idle()) {
+      if (Math.random() < .5) Glitch.hit(R(250, 500), .4); body.classList.add('vanish');
+      await wait(R(2500, 5500));
+      if (body.classList.contains('vanish')) { if (Math.random() < .5) GLITCHES[pick(['roll', 'tear'])](); body.classList.remove('vanish'); if (Math.random() < .5) faceBoost = .8; }
+    }
+    vanishLoop();
+  }, R(12000, 22000));
+})();
+
+// ================= EL ROSTRO DE LA NIÑA =================
+let faceBoost = 0;
+(function faceLoop(){
+  const orb = $('orb'), face = $('face'), fb = $('faceB'), disp = face.querySelector('feDisplacementMap'), veil = $('veil');
+  let v = 0, fv = 0, dis = 0, disOn = false, nextDis = 0, disUntil = 0, eb = 0;
+  function frame(ms){
+    const t = ms / 1000, talking = Voice.speaking;
+    const target = talking ? .35 + .3 * Math.abs(Math.sin(t * 7.3) * Math.sin(t * 2.1)) : .06 + .04 * Math.sin(t * .9);
+    v += (target - v) * .22;
+    orb.style.setProperty('--lvl', v.toFixed(3));
+    faceBoost *= .985;
+    const ft = !started ? 0 : Math.max(faceBoost, talking ? Math.min(.95, .62 + v * .5) : .34 + .07 * Math.sin(t * .8));
+    fv += (ft - fv) * (ft > fv ? .05 : .022);
+    // de vez en cuando, mientras calla, el rostro se deshace entre las nubes; al hablar se recompone
+    if (!nextDis) nextDis = ms + R(8000, 14000);
+    if (!disOn && !talking && faceBoost < .2 && ms > nextDis) { disOn = true; disUntil = ms + R(3000, 7000); }
+    if (disOn && (talking || faceBoost > .5 || ms > disUntil)) { disOn = false; nextDis = ms + R(9000, 18000); }
+    dis += ((disOn ? 1 : 0) - dis) * (disOn ? .018 : (talking ? .12 : .035));
+    disp.setAttribute('scale', (9 + dis * 85 + (talking ? v * 10 : 0)).toFixed(1));
+    face.style.opacity = (fv * (1 - dis * .97)).toFixed(3);
+    veil.style.opacity = (.15 + dis * .5).toFixed(3);
+    // al hablar (o tras un susto) los ojos se le vuelven negros
+    eb += (((talking || faceBoost > .45) ? 1 : 0) - eb) * .03;
+    fb.setAttribute('opacity', eb.toFixed(3));
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+// La niña del rincón, entre la niebla
+const amb = $('amb');
+async function cornerGirl(strong){
+  amb.currentTime = 0; amb.playbackRate = .6; amb.play().catch(() => {});
+  amb.style.opacity = strong ? .3 : .16;
+  await wait(2500);
+  amb.style.opacity = 0; await wait(1700); amb.pause();
+}
+(function hauntLoop(){
+  setTimeout(() => { if (idle() && !body.classList.contains('vanish')) cornerGirl(false); hauntLoop(); }, R(40000, 70000));
+})();
+const PHRASES = ['Estoy aquí… en el rincón.', 'Tengo frío…', '¿Por qué me has despertado?', 'No me dejes sola otra vez.',
+  'Te estoy mirando… desde antes de que llegaras.', 'Shhh… alguien más nos está escuchando.', 'Me castigaron aquí… y nadie volvió.'];
+let lastPhrase = '';
+function talk(){ const p = pick(PHRASES.filter(x => x !== lastPhrase)); lastPhrase = p; faceBoost = .7; return Voice.say(p); }
+
+// ================= MOTOR DE SUSTOS =================
+function newRun(){
+  if (cur) cur.end();
+  const T = { alive: true, fx: [], timers: [] };
+  T.wait = ms => new Promise(r => { T.timers.push(setTimeout(() => r(T.alive), ms)); if (!T.alive) r(false); });
+  T.on = fn => { T.fx.push(fn); };
+  T.end = () => { if (!T.alive) return; T.alive = false; T.timers.forEach(clearTimeout); T.fx.splice(0).reverse().forEach(f => { try { f(); } catch (e) {} }); };
+  cur = T; return T;
+}
+const sceneEl = $('scene');
+function scene(cls, html){ sceneEl.className = 'on ' + cls; sceneEl.innerHTML = html || ''; return sceneEl; }
+function endScene(){
+  sceneEl.className = ''; sceneEl.innerHTML = '';
+  body.classList.remove('clean', 'blank'); Voice.stop(); Subs.clear(); Sound.hush(false);
+}
+async function run(name){
+  closePanel();
+  if (name === 'hablar') { talk(); return; }
+  if (name === 'rincon') { cornerGirl(true); return; }
+  const T = newRun();
+  Voice.stop(); Subs.clear(); body.classList.remove('vanish');
+  try { await SCENES[name](T); } catch (e) { console.warn(e); }
+  if (cur === T) { T.end(); cur = null; endScene(); faceBoost = Math.max(faceBoost, .6); }
+}
+function stopScene(){ if (cur) { cur.end(); cur = null; endScene(); } jumpEl.classList.remove('on'); }
+
+// Cámara
+async function openCam(T, facing, video){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('sin cámara');
+  const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+  const stop = () => st.getTracks().forEach(t => t.stop());
+  if (!T.alive) { stop(); throw new Error('terminado'); }
+  T.on(stop);
+  video.muted = true; video.setAttribute('playsinline', ''); video.srcObject = st;
+  await video.play().catch(() => {});
+  for (let i = 0; i < 40 && !video.videoWidth; i++) await wait(50);
+  return st;
+}
+function drawCover(c, src, sw, sh, cw, ch, mirror){
+  const s = Math.max(cw / sw, ch / sh), dw = sw * s, dh = sh * s;
+  c.save(); if (mirror) { c.translate(cw, 0); c.scale(-1, 1); }
+  c.drawImage(src, (cw - dw) / 2, (ch - dh) / 2, dw, dh); c.restore();
+}
+let photo = null;   // solo en memoria: nunca se guarda ni se envía
+function takePhoto(video, mirror){
+  if (!video.videoWidth) return;
+  const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
+  drawCover(c.getContext('2d'), video, c.width, c.height, c.width, c.height, mirror); photo = c;
+}
+
+// Giro del móvil (o arrastrando el dedo si no hay sensores)
+const Orient = (() => {
+  let target = 0, view = 0, last = null, has = false;
+  function onOri(e){
+    const r = e.webkitCompassHeading != null ? e.webkitCompassHeading : (e.alpha != null ? 360 - e.alpha : null);
+    if (r == null) return; has = true; if (last != null) target += angDiff(r, last); last = r;
+  }
+  function start(){
+    last = null;
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        DeviceOrientationEvent.requestPermission().then(s => { if (s === 'granted') addEventListener('deviceorientation', onOri); }).catch(() => {});
+      } else addEventListener('deviceorientation', onOri);
+    } catch (e) {}
+  }
+  function stop(){ removeEventListener('deviceorientation', onOri); }
+  function drag(dx, ppd){ if (!has) target -= dx / ppd; }
+  function step(){ view += angDiff(target, view) * .15; return view; }
+  return { start, stop, drag, step, get view(){ return view; }, get has(){ return has; } };
+})();
+
+const PRINT = `<div class="print" aria-hidden="true"><svg viewBox="-50 -60 100 120"><g fill="none" stroke="#dfe7ea" stroke-linecap="round">
+  <ellipse rx="40" ry="52" stroke-width="1.4" opacity=".55"/><path d="M-30 30 C-34 -10 -18 -42 0 -42 C18 -42 34 -10 30 30" stroke-width="1.2"/>
+  <path d="M-23 34 C-27 -4 -14 -34 0 -34 C14 -34 27 -4 23 34" stroke-width="1.2"/><path d="M-16 38 C-19 2 -9 -26 0 -26 C9 -26 19 2 16 38" stroke-width="1.2"/>
+  <path d="M-9 40 C-11 8 -5 -18 0 -18 C5 -18 11 8 9 40" stroke-width="1.2"/><path d="M-3 30 C-3 10 -1 -10 0 -10 C1 -10 3 10 3 30" stroke-width="1.2"/></g></svg></div>`;
+
+// Venas que crecen desde el dedo hacia los bordes
+function makeVeins(x0, y0){
+  const W = innerWidth, H = innerHeight, segs = [];
+  let D = 1;
+  function grow(x, y, a, d, depth, steps, w){
+    for (let i = 0; i < steps; i++) {
+      a += R(-.38, .38); const len = R(14, 26);
+      const nx = x + Math.cos(a) * len, ny = y + Math.sin(a) * len;
+      segs.push({ x, y, nx, ny, d0: d, d1: d + len, w: w * (depth ? .55 : 1), depth });
+      d += len; x = nx; y = ny; D = Math.max(D, d);
+      if (x < -40 || y < -40 || x > W + 40 || y > H + 40) return;
+      if (depth < 2 && Math.random() < (depth ? .1 : .2)) grow(x, y, a + R(.5, 1.1) * (Math.random() < .5 ? -1 : 1), d, depth + 1, Math.floor(R(5, 14)), w * .7);
+    }
+  }
+  const n = 11;
+  for (let i = 0; i < n; i++) grow(x0, y0, i / n * Math.PI * 2 + R(-.2, .2), 0, 0, 70, R(3.2, 5));
+  return { segs, D, x0, y0 };
+}
+function drawVeins(c, V, p, t){
+  c.clearRect(0, 0, innerWidth, innerHeight);
+  if (p <= 0) return;
+  const r = Math.pow(p, .85) * V.D * 1.02;
+  // moratón bajo el dedo
+  const g = c.createRadialGradient(V.x0, V.y0, 0, V.x0, V.y0, 60 + 260 * p);
+  g.addColorStop(0, `rgba(70,0,4,${(.55 * p).toFixed(3)})`); g.addColorStop(1, 'rgba(20,0,0,0)');
+  c.fillStyle = g; c.fillRect(0, 0, innerWidth, innerHeight);
+  c.lineCap = 'round';
+  for (const pass of [0, 1]) {
+    for (const s of V.segs) {
+      if (s.d0 > r) continue;
+      const k = Math.min(1, (r - s.d0) / (s.d1 - s.d0)), ex = s.x + (s.nx - s.x) * k, ey = s.y + (s.ny - s.y) * k;
+      const w = Math.max(.6, s.w * (1 - s.d0 / V.D * .85)) * (1 + .12 * Math.sin(t * 9 - s.d0 * .02));
+      c.beginPath(); c.moveTo(s.x, s.y); c.lineTo(ex, ey);
+      if (pass === 0) { c.strokeStyle = 'rgba(150,0,8,.22)'; c.lineWidth = w * 3.2; }
+      else { c.strokeStyle = 'rgba(48,0,4,.95)'; c.lineWidth = w; }
+      c.stroke();
+    }
+  }
+}
+
+// ================= LOS 9 SUSTOS =================
+const SCENES = {
+
+  // 1 · «Quiero entrar en tu mente»
+  async mente(T){
+    const s = scene('s-mente want', `<img class="ghostface" src="media/cara-negra.jpg" alt=""><canvas></canvas>${PRINT}`);
+    const cv = s.querySelector('canvas'), c = fitCanvas(cv), gf = s.querySelector('.ghostface');
+    Voice.say('Pon tu dedo en la pantalla… quiero entrar en tu mente.');
+    let holding = false, p = 0, V = null, lastBeat = 0, done = false, lastLeave = 0;
+    s.addEventListener('pointerdown', e => {
+      if (done) return; holding = true; s.classList.add('holding');
+      if (!V || p < .05) V = makeVeins(e.clientX, e.clientY);
+      try { s.setPointerCapture(e.pointerId); } catch (er) {}
+    });
+    const up = () => {
+      if (!holding || done) return; holding = false; s.classList.remove('holding');
+      if (p > .12 && performance.now() - lastLeave > 4000) { lastLeave = performance.now(); Voice.say(pick(['No… no te vayas.', 'Vuelve… déjame entrar.'])); }
+    };
+    s.addEventListener('pointerup', up); s.addEventListener('pointercancel', up);
+    await new Promise(res => {
+      let last = performance.now();
+      function frame(now){
+        if (!T.alive) return res();
+        const dt = Math.min(.1, (now - last) / 1000); last = now;
+        p = holding ? Math.min(1, p + dt / 2.7) : Math.max(0, p - dt * 1.1);
+        if (V) drawVeins(c, V, p, now / 1000);
+        gf.style.opacity = (p * p * .4).toFixed(3);
+        if (holding && now - lastBeat > 900 - 640 * p) { lastBeat = now; Sound.heartbeat(.5 + .5 * p); vibrate(Math.round(25 + 45 * p)); }
+        if (p >= 1 && !done) { done = true; Voice.stop(); Subs.clear(); s.classList.remove('want', 'holding'); jump().then(res); return; }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+  },
+
+  // 2 · Apagado falso: negro de golpe, silencio… y la niña en una cámara de vigilancia
+  async apagado(T){
+    body.classList.add('blank'); Sound.hush(true);
+    const s = scene('s-off', `<video src="media/rincon.mp4" muted playsinline preload="auto"></video><div class="osd">CAM 02 · <span></span></div>`);
+    const v = s.querySelector('video'); v.load();
+    if (!await T.wait(R(5500, 7000))) return;
+    const d = new Date(); d.setHours(3, 33, R(0, 59) | 0);
+    s.querySelector('.osd span').textContent = d.toLocaleTimeString('es-ES');
+    v.currentTime = 0; v.playbackRate = .55; v.play().catch(() => {});
+    s.classList.add('cam');
+    if (!await T.wait(3300)) return;
+    Sound.whisper(.45, 1.3);
+    s.classList.add('cut');
+    if (!await T.wait(R(2600, 3400))) return;
+    body.classList.remove('blank');
+    Glitch.hit(400, .5);
+  },
+
+  // 3 · Llamada falsa de «Desconocido»
+  async llamada(T){
+    body.classList.add('clean'); Sound.hush(true);
+    const s = scene('s-call', `<div class="call ringing">
+      <div class="c-lbl">Llamada entrante…</div><div class="c-name">Desconocido</div><div class="c-num">Número oculto</div>
+      <div class="c-av"><svg viewBox="0 0 24 24"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.3-8 5.2V21h16v-1.8c0-2.9-3.6-5.2-8-5.2z"/></svg></div>
+      <div class="c-btns"><button class="c-no" aria-label="Rechazar"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></button>
+      <button class="c-yes" aria-label="Aceptar"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></button></div>
+      <div class="c-cap"><span>Rechazar</span><span>Aceptar</span></div></div>`);
+    const call = s.querySelector('.call'), lbl = s.querySelector('.c-lbl'), num = s.querySelector('.c-num');
+    const yes = s.querySelector('.c-yes'), no = s.querySelector('.c-no');
+    if (!await T.wait(1200)) return;
+    let rejects = 0, how = '';
+    for (;;) {
+      call.className = 'call ringing'; lbl.textContent = rejects ? 'Desconocido te vuelve a llamar…' : 'Llamada entrante…'; num.textContent = 'Número oculto';
+      const stopRing = Sound.ring(); T.on(stopRing);
+      vibrate([800, 400, 800]); const vi = setInterval(() => vibrate([800, 400, 800]), 3000); T.on(() => { clearInterval(vi); vibrate(0); });
+      how = await new Promise(res => { yes.onclick = () => res('yes'); no.onclick = () => res('no'); T.on(() => res('end')); setTimeout(() => res('auto'), rejects ? 9000 : 24000); });
+      stopRing(); clearInterval(vi); vibrate(0);
+      if (how === 'end' || !T.alive) return;
+      if (how === 'yes' || how === 'auto' || rejects >= 1) break;
+      rejects++;
+      call.className = 'call ended'; lbl.textContent = 'Llamada rechazada';
+      if (!await T.wait(R(2500, 3500))) return;
+    }
+    // Se descuelga (si cuelgas dos veces, se descuelga sola)
+    call.className = 'call talking';
+    if (how === 'no') { lbl.textContent = 'No puedes colgarme'; await T.wait(1400); }
+    lbl.textContent = 'Desconocido'; s.querySelector('.c-name').textContent = '00:00';
+    const t0 = Date.now(), tm = setInterval(() => { const x = Math.floor((Date.now() - t0) / 1000); s.querySelector('.c-name').textContent = String(x / 60 | 0).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); }, 500);
+    T.on(() => clearInterval(tm));
+    no.onclick = () => vibrate(40);   // colgar no sirve de nada
+    const stopLine = Sound.line(); T.on(stopLine);
+    const LINES = ['¿Hola?…', 'Estoy sola… en el rincón.', 'Tengo mucho frío.', '¿Por qué no vienes a buscarme?', 'Date la vuelta.'];
+    for (const l of LINES) {
+      if (!await T.wait(R(900, 1600))) return;
+      await Voice.say(l, { pitch: .45, rate: .7, subs: false });
+      if (!T.alive) return;
+    }
+    if (!await T.wait(1500)) return;
+    stopLine(); Sound.busy(); clearInterval(tm);
+    call.className = 'call ended'; lbl.textContent = 'Llamada finalizada';
+    await T.wait(2600);
+  },
+
+  // 4 · Dibuja una cruz… y se da la vuelta
+  async cruz(T){
+    const s = scene('s-cruz', `<video src="media/aparece.mp4" muted playsinline preload="auto"></video><canvas class="draw"></canvas>`);
+    const cv = s.querySelector('canvas'), c = fitCanvas(cv), vid = s.querySelector('video'); vid.load();
+    Voice.say('Dibuja una cruz… si crees que eso te protege.');
+    const strokes = []; let curS = null, lastUp = 0, locked = false;
+    function paint(color, glow){
+      c.clearRect(0, 0, innerWidth, innerHeight); c.lineCap = 'round'; c.lineJoin = 'round';
+      for (const st of strokes) {
+        if (st.length < 2) continue;
+        c.beginPath(); c.moveTo(st[0].x, st[0].y); st.forEach(q => c.lineTo(q.x, q.y));
+        c.strokeStyle = glow; c.lineWidth = 16; c.stroke();
+        c.strokeStyle = color; c.lineWidth = 5; c.stroke();
+      }
+    }
+    s.addEventListener('pointerdown', e => { if (locked) return; curS = [{ x: e.clientX, y: e.clientY }]; strokes.push(curS); try { s.setPointerCapture(e.pointerId); } catch (er) {} });
+    s.addEventListener('pointermove', e => { if (!curS || locked) return; curS.push({ x: e.clientX, y: e.clientY }); paint('rgba(238,244,246,.95)', 'rgba(190,215,226,.18)'); });
+    const up = () => { if (curS) { curS = null; lastUp = performance.now(); } };
+    s.addEventListener('pointerup', up); s.addEventListener('pointercancel', up);
+    const len = st => st.reduce((a, q, i) => i ? a + Math.hypot(q.x - st[i - 1].x, q.y - st[i - 1].y) : 0, 0);
+    const t0 = performance.now();
+    for (;;) {
+      if (!await T.wait(200)) return;
+      const good = strokes.filter(st => len(st) > 40), since = performance.now() - lastUp;
+      if (!curS && good.length >= 2 && since > 1100) break;
+      if (!curS && good.length === 1 && since > 4000) break;
+      if (performance.now() - t0 > 30000) break;
+    }
+    locked = true;
+    if (!strokes.length) {   // si no dibuja nada, la dibuja ella
+      const W = innerWidth, H = innerHeight;
+      strokes.push([{ x: W / 2, y: H * .25 }, { x: W / 2, y: H * .62 }], [{ x: W * .3, y: H * .37 }, { x: W * .7, y: H * .37 }]);
+    }
+    paint('rgba(238,244,246,.95)', 'rgba(190,215,226,.18)');
+    if (!await T.wait(900)) return;
+    // se pone roja y se da la vuelta sola
+    let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
+    strokes.flat().forEach(q => { x1 = Math.min(x1, q.x); y1 = Math.min(y1, q.y); x2 = Math.max(x2, q.x); y2 = Math.max(y2, q.y); });
+    cv.style.transformOrigin = `${(x1 + x2) / 2}px ${(y1 + y2) / 2}px`;
+    paint('rgba(170,8,12,.98)', 'rgba(200,0,0,.25)'); Sound.creak(); vibrate(60);
+    await wait(60); cv.classList.add('inv');
+    if (!await T.wait(2800)) return;
+    await Voice.say('Eso… no funciona conmigo.', { pitch: .4, rate: .7 });
+    if (!await T.wait(700)) return;
+    // aparece de la oscuridad… y grita
+    s.classList.add('end'); vid.currentTime = 0; vid.play().catch(() => {});
+    if (!await T.wait(3250)) return;
+    Sound.scream(); vibrate([200, 60, 300]);
+    if (!await T.wait(1150)) return;
+    Sound.stinger(); flash(); shake(); vibrate(400);
+    await T.wait(2700);
+  },
+
+  // 5 · ¿Quieres verme? — una niebla oscura que solo aparece al girar el móvil, sin sonido
+  async verme(T){
+    Orient.start(); T.on(() => Orient.stop());
+    const s = scene('s-verme', `<video muted playsinline></video><canvas class="room"></canvas><canvas class="mist"></canvas><button class="close" aria-label="Salir">✕</button>`);
+    s.querySelector('.close').onclick = () => stopScene();
+    const v = s.querySelector('video'), room = s.querySelector('.room'), mist = s.querySelector('.mist');
+    const cr = fitCanvas(room), cm = fitCanvas(mist);
+    let cam = true;
+    try { await openCam(T, 'environment', v); } catch (e) { cam = false; if (!T.alive) return; }
+    if (cam) room.style.display = 'none';
+    Sound.hush(true);
+    Voice.say(cam ? '¿Quieres verme?… Búscame.' : '¿Quieres verme?… Búscame. (Arrastra el dedo para girar)');
+    // partículas de humo
+    const spr = document.createElement('canvas'); spr.width = spr.height = 128;
+    { const g = spr.getContext('2d'), rg = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(.45, 'rgba(2,2,3,.55)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(0, 0, 128, 128); }
+    const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+    const P = Array.from({ length: 95 }, () => ({ x: gauss() * .34, y: Math.random(), r: R(.16, .42), ph: R(0, 6.28), sp: R(.4, 1.3), dk: R(.45, 1) }));
+    const M = { yaw: 0, state: 'wait', a: 0, k: 0, t0: 0, armed: 0, count: 0 };
+    const spawn = first => { M.yaw = Orient.view + (Math.random() < .5 ? -1 : 1) * (first ? R(45, 80) : R(80, 150)); M.state = 'wait'; M.a = 0; M.k = 0; };
+    spawn(true);
+    const muebles = [{ y: -35, k: 'puerta' }, { y: 25, k: 'ventana' }, { y: 85, k: 'puerta' }, { y: 150, k: 'armario' }, { y: -105, k: 'ventana' }, { y: -170, k: 'armario' }];
+    function drawRoom(view, W, H, ppd){
+      const g = cr.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#141215'); g.addColorStop(.88, '#0c0b0c'); g.addColorStop(1, '#030303');
+      cr.fillStyle = g; cr.fillRect(0, 0, W, H); const suelo = H * .88; cr.lineWidth = 2;
+      for (const m of muebles) {
+        const x = W / 2 + angDiff(m.y, view) * ppd; if (x < -W * .6 || x > W * 1.6) continue;
+        if (m.k === 'puerta') { const w = 14 * ppd, top = H * .26; cr.fillStyle = 'rgba(0,0,0,.45)'; cr.fillRect(x - w / 2, top, w, suelo - top); cr.strokeStyle = 'rgba(140,125,115,.13)'; cr.strokeRect(x - w / 2, top, w, suelo - top); }
+        else if (m.k === 'ventana') { const w = 16 * ppd, top = H * .22, h = H * .3; cr.fillStyle = 'rgba(60,72,95,.1)'; cr.fillRect(x - w / 2, top, w, h); cr.strokeStyle = 'rgba(120,130,150,.14)'; cr.strokeRect(x - w / 2, top, w, h); }
+        else { const w = 20 * ppd, top = H * .18; cr.fillStyle = 'rgba(16,12,10,.7)'; cr.fillRect(x - w / 2, top, w, suelo - top); }
+      }
+    }
+    let down = null;
+    s.addEventListener('pointerdown', e => { down = e.clientX; });
+    s.addEventListener('pointermove', e => { if (down == null) return; Orient.drag(e.clientX - down, innerWidth / 50); down = e.clientX; });
+    s.addEventListener('pointerup', () => { down = null; });
+    await new Promise(res => {
+      function frame(now){
+        if (!T.alive) return res();
+        const W = innerWidth, H = innerHeight, ppd = W / 50, view = Orient.step(), t = now / 1000;
+        if (!cam) drawRoom(view, W, H, ppd);
+        const d = angDiff(M.yaw, view);
+        if (M.state === 'wait' && now > M.armed && Math.abs(d) < 15) { M.state = 'form'; M.t0 = now; }
+        if (M.state === 'form') { M.a = Math.min(1, (now - M.t0) / 2600); if (M.a >= 1) { M.state = 'stay'; M.t0 = now; } }
+        if (M.state === 'stay' && now - M.t0 > R(2600, 3400)) { M.state = 'fade'; M.t0 = now; }
+        if (M.state === 'fade') {
+          M.k = Math.min(1, (now - M.t0) / 2800); M.a = 1 - M.k;
+          if (M.k >= 1) { M.count++; if (M.count >= 3) { setTimeout(res, 2500); M.state = 'done'; } else { spawn(false); M.armed = now + 1500; } }
+        }
+        cm.clearRect(0, 0, W, H);
+        if (M.a > .005) {
+          const cx = W / 2 + d * ppd, ch = H * .82, cw = H * .42, top = H * .1, sp = 1 + M.k * 1.6;
+          for (const p of P) {
+            let y = (p.y - t * .012 * p.sp) % 1; if (y < 0) y += 1;
+            const shape = Math.pow(Math.sin(Math.PI * y), .7) * (1 - Math.abs(p.x) * .9);
+            const px = cx + (p.x * (1 - y * .25) + Math.sin(t * .5 * p.sp + p.ph) * .05) * cw * sp;
+            const py = top + (y - M.k * .15 * p.sp) * ch;
+            const r = p.r * cw * (1 + M.k * .9);
+            cm.globalAlpha = Math.max(0, M.a * p.dk * shape * .62);
+            cm.drawImage(spr, px - r, py - r, r * 2, r * 2);
+          }
+          cm.globalAlpha = 1;
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+  },
+
+  // 6 · Imagen congelada
+  async congelada(T){
+    const s = scene('s-cong', `<video class="mirror" muted playsinline></video><canvas></canvas><div class="blk"></div>`);
+    const v = s.querySelector('video'), cv = s.querySelector('canvas');
+    try { await openCam(T, 'user', v); } catch (e) { if (T.alive) await Voice.say('No me dejas verte… todavía.'); return; }
+    Voice.say('Déjame ver tu cara… mírame.');
+    if (!await T.wait(6500)) return;
+    // se congela sin avisar: la persona se mueve, la imagen no
+    const c = fitCanvas(cv); drawCover(c, v, v.videoWidth, v.videoHeight, innerWidth, innerHeight, true);
+    cv.classList.add('on'); takePhoto(v, true); Subs.clear(); Sound.hush(true);
+    await wait(50); cv.classList.add('sink');
+    if (!await T.wait(6000)) return;
+    // se rompe la señal
+    const snap = document.createElement('canvas'); snap.width = cv.width; snap.height = cv.height; snap.getContext('2d').drawImage(cv, 0, 0);
+    Sound.staticNoise(800, .5); vibrate(80);
+    const W = innerWidth, H = innerHeight;
+    for (let i = 0; i < 14; i++) {
+      c.drawImage(snap, 0, 0, W, H);
+      for (let k = 0; k < 6; k++) { const y = R(0, H), h = R(6, 60), dx = R(-60, 60); c.drawImage(snap, 0, y * DPR(), snap.width, h * DPR(), dx, y, W, h); }
+      if (!await T.wait(55)) return;
+    }
+    s.querySelector('.blk').classList.add('on');
+    if (!await T.wait(900)) return;
+    await Voice.say('Ya tengo tu cara.', { pitch: .4, rate: .7 });
+    await T.wait(1500);
+  },
+
+  // 7 · Mira detrás de ti
+  async detras(T){
+    const s = scene('s-detras', `<video class="mirror" muted playsinline></video><img class="gh" src="media/cara.jpg" alt=""><img class="gh" src="media/cara-negra.jpg" alt="">`);
+    const v = s.querySelector('video'), [g1, g2] = s.querySelectorAll('.gh');
+    try { await openCam(T, 'user', v); } catch (e) { if (T.alive) await Voice.say('No me dejas verte… todavía.'); return; }
+    Voice.say('Mírate bien… ¿Ves a alguien detrás de ti?');
+    if (!await T.wait(5000)) return;
+    Sound.hush(true);
+    const side = Math.random() < .5;
+    Object.assign(g1.style, { top: R(6, 14) + 'vh', [side ? 'left' : 'right']: R(-4, 4) + 'vw', width: 'min(42vw,280px)' });
+    g1.classList.add('a1');
+    if (!await T.wait(5600)) return;
+    takePhoto(v, true);
+    if (!await T.wait(2600)) return;
+    Object.assign(g2.style, { top: R(4, 10) + 'vh', [side ? 'right' : 'left']: R(-6, 2) + 'vw', width: 'min(58vw,380px)' });
+    g2.classList.add('a2');
+    if (!await T.wait(2400)) return;
+    await T.wait(1200);
+  },
+
+  // 8 · La foto del final: «Ya te tengo»
+  async foto(T){
+    if (!photo) {
+      const s = scene('s-foto', `<video class="mirror" muted playsinline style="opacity:0"></video>`);
+      const v = s.querySelector('video');
+      try { await openCam(T, 'user', v); if (!await T.wait(900)) return; takePhoto(v, true); } catch (e) {}
+      if (!photo) { if (T.alive) await Voice.say('No me has dejado verte… todavía.'); return; }
+      v.srcObject && v.srcObject.getTracks().forEach(t => t.stop());
+    }
+    Sound.hush(true);
+    const s = scene('s-foto', `<canvas></canvas><div class="yt">Ya te tengo.</div>`);
+    const cv = s.querySelector('canvas'), c = fitCanvas(cv);
+    drawCover(c, photo, photo.width, photo.height, innerWidth, innerHeight, false);
+    // blanco y negro, duro, con los bordes comidos por la oscuridad
+    const img = c.getImageData(0, 0, cv.width, cv.height), d = img.data, w = cv.width, h = cv.height, cx = w / 2, cy = h * .42;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, lum = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
+      let val = (lum - 128) * 1.55 + 112 + (Math.random() - .5) * 26;
+      const dd = Math.hypot((x - cx) / cx, (y - cy) / (h * .58));
+      val *= Math.max(0, 1 - Math.pow(Math.max(0, dd - .3) / .85, 1.4));
+      d[i] = val * .93; d[i + 1] = val * .97; d[i + 2] = val * 1.04;
+    }
+    c.putImageData(img, 0, 0);
+    if (!await T.wait(2200)) return;
+    crack(); Sound.shatter(); vibrate(140);
+    if (!await T.wait(500)) return;
+    s.querySelector('.yt').classList.add('on');
+    Voice.say('Ya te tengo.', { pitch: .4, rate: .68, subs: false });
+    await T.wait(7000);
+  },
+
+  // 9 · Dedo sobre la cámara: «Estoy leyendo tu sangre»
+  async sangre(T){
+    const s = scene('s-sangre', `<video muted playsinline></video><div class="red"></div><canvas class="ecg"></canvas><div class="bpm">LEYENDO<b>--</b></div>`);
+    const v = s.querySelector('video'), red = s.querySelector('.red'), ecg = s.querySelector('.ecg'), bpmEl = s.querySelector('.bpm b');
+    let st = null, torch = null;
+    try { st = await openCam(T, 'environment', v); } catch (e) { if (!T.alive) return; }
+    if (st) {
+      const tr = st.getVideoTracks()[0];
+      try { const cap = tr.getCapabilities ? tr.getCapabilities() : {}; if (cap.torch) { torch = on => tr.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}); torch(true); T.on(() => torch(false)); } } catch (e) {}
+    }
+    Voice.say(st ? 'Pon tu dedo sobre la cámara de atrás… quiero leer tu sangre.' : 'Pon tu dedo en la pantalla… quiero leer tu sangre.');
+    // ¿está tapada la cámara? (rojo intenso o casi negro)
+    const sm = document.createElement('canvas'); sm.width = sm.height = 24; const sc = sm.getContext('2d', { willReadFrequently: true });
+    let covered = false, coverSince = 0, touch = false;
+    s.addEventListener('pointerdown', () => { if (!st) touch = true; });
+    s.addEventListener('pointerup', () => { touch = false; });
+    const check = () => {
+      if (!st) return touch;
+      if (!v.videoWidth) return false;
+      sc.drawImage(v, v.videoWidth * .25, v.videoHeight * .25, v.videoWidth * .5, v.videoHeight * .5, 0, 0, 24, 24);
+      const px = sc.getImageData(0, 0, 24, 24).data; let r = 0, g = 0, b = 0;
+      for (let i = 0; i < px.length; i += 4) { r += px[i]; g += px[i + 1]; b += px[i + 2]; }
+      const n = px.length / 4; r /= n; g /= n; b /= n;
+      return (r > 55 && r > g * 1.8 && r > b * 1.6) || (r + g + b) / 3 < 20;
+    };
+    const EW = innerWidth, EH = ecg.clientHeight || innerHeight * .22, ec = ecg.getContext('2d');
+    ecg.width = Math.round(EW * DPR()); ecg.height = Math.round(EH * DPR()); ec.setTransform(DPR(), 0, 0, DPR(), 0, 0);
+    const buf = new Array(Math.ceil(EW / 2)).fill(0), q = [];
+    const QRS = [0, .05, .1, .05, 0, 0, -.12, .95, -.45, .05, 0, 0, .12, .2, .22, .15, .05, 0];
+    let p = 0, lastBeat = 0, lastSample = 0, lastLeave = 0, done = false, bpm = 70;
+    await new Promise(res => {
+      let last = performance.now();
+      function frame(now){
+        if (!T.alive) return res();
+        const dt = Math.min(.1, (now - last) / 1000); last = now;
+        if (now - lastSample > 120) { lastSample = now; const c2 = check(); if (c2 && !covered) coverSince = now; covered = c2; }
+        const on = covered && now - coverSince > 450;
+        if (on) { p = Math.min(1, p + dt / 4.8); s.classList.add('reading'); }
+        else { if (p > .15 && now - lastLeave > 4500) { lastLeave = now; Voice.say('No lo quites… todavía no.'); } p = Math.max(0, p - dt * .35); }
+        const interval = 860 - 560 * p; bpm = Math.round(60000 / interval);
+        if (on && now - lastBeat > interval) { lastBeat = now; Sound.heartbeat(.5 + .5 * p); vibrate(Math.round(30 + 50 * p)); q.push(...QRS); bpmEl.textContent = bpm; }
+        const beatK = Math.max(0, 1 - (now - lastBeat) / 300);
+        red.style.setProperty('--red', on ? (.35 + .35 * p + .25 * beatK).toFixed(3) : (p * .3).toFixed(3));
+        // electro
+        for (let k = 0; k < 3; k++) { buf.shift(); buf.push(q.length ? q.shift() : (Math.random() - .5) * .02); }
+        ec.clearRect(0, 0, EW, EH); ec.beginPath();
+        buf.forEach((y, i) => { const X = i * 2, Y = EH / 2 - y * EH * .42; i ? ec.lineTo(X, Y) : ec.moveTo(X, Y); });
+        ec.strokeStyle = 'rgba(255,90,90,.9)'; ec.lineWidth = 2; ec.shadowColor = 'rgba(255,40,40,.8)'; ec.shadowBlur = 8; ec.stroke(); ec.shadowBlur = 0;
+        if (p >= 1 && !done) {
+          done = true; Voice.stop(); Subs.clear();
+          (async () => {
+            if (torch) for (let i = 0; i < 3; i++) { torch(false); await wait(140); torch(true); await wait(140); }
+            await jump(); res();
+          })();
+          return;
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+  },
+};
+
+// ================= PANEL Y ENTRADA =================
+const panel = $('panel');
+function closePanel(){ panel.hidden = true; }
+$('panelBtn').addEventListener('click', e => { e.stopPropagation(); panel.hidden = !panel.hidden; });
+$('closeBtn').addEventListener('click', closePanel);
+$('stopBtn').addEventListener('click', () => { closePanel(); stopScene(); });
+panel.addEventListener('click', e => { if (e.target === panel) closePanel(); });
+panel.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => run(b.dataset.s)));
+
+let lock = null;
+async function keepAwake(){ try { if ('wakeLock' in navigator && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && started) keepAwake(); });
+
+$('go').addEventListener('click', async () => {
+  Sound.start(); Voice.unlock(); keepAwake();
+  // desbloquea los vídeos para que el susto salga al instante
+  [jumpV, amb].forEach(v => { const p = v.play(); if (p) p.then(() => { v.pause(); v.currentTime = 0; }).catch(() => {}); });
+  try { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); } catch (e) {}
+  $('intro').hidden = true; started = true;
+  await wait(1800); faceBoost = .9;
+  await wait(700); Voice.say('Por fin… alguien ha venido a verme.');
+});
+}
+</script>
+</body>
+</html>
