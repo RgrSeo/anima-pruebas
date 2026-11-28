@@ -201,7 +201,7 @@ body.glitch .stage{animation:tear .42s steps(1) infinite}
 }
 
 /* ===================== v2 (pruebas): cara de la niña y sustos nuevos ===================== */
-.face{mix-blend-mode:screen;filter:grayscale(.3) contrast(1.08)}
+.face{mix-blend-mode:screen;filter:blur(2.4px) grayscale(.3)}
 #amb{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:54% 50%;z-index:1;opacity:0;pointer-events:none;
   mix-blend-mode:screen;filter:grayscale(1) contrast(1.3) blur(1.2px);transition:opacity 1.6s ease-in-out}
 /* Susto: vídeo de la niña a pantalla completa (encima de todo) */
@@ -310,7 +310,7 @@ body.ambfull .stage{opacity:.12;transition:opacity 1.2s}
 .flashface{position:absolute;inset:-2%;width:104%;height:104%;object-fit:cover;opacity:0;pointer-events:none;z-index:2;mix-blend-mode:screen;
   filter:grayscale(.35) contrast(1.12);-webkit-mask:radial-gradient(ellipse 48% 50% at 50% 46%,#000 50%,transparent 100%);mask:radial-gradient(ellipse 48% 50% at 50% 46%,#000 50%,transparent 100%)}
 /* payaso y escaleras */
-.s-payaso video{opacity:0;transition:opacity 1.6s ease-in;filter:brightness(.95)}
+.s-payaso video{filter:brightness(.95)}
 .s-payaso.look video{opacity:1}
 .s-payaso.hit video,.s-esc.hit img{animation:jumpshake .08s infinite}
 .s-esc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 40%;filter:grayscale(.7) contrast(1.2) brightness(.8)}
@@ -370,23 +370,13 @@ body.ambfull .stage{opacity:.12;transition:opacity 1.2s}
           <radialGradient id="skin" cx="50%" cy="42%" r="55%"><stop offset="0" stop-color="#eef1f2" stop-opacity=".92"/><stop offset=".6" stop-color="#a8b1b6" stop-opacity=".5"/><stop offset="1" stop-color="#5d6468" stop-opacity="0"/></radialGradient>
           <radialGradient id="void"><stop offset="0" stop-color="#000"/><stop offset=".55" stop-color="#000" stop-opacity=".88"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
           <radialGradient id="lite"><stop offset="0" stop-color="#f6f8f9" stop-opacity=".95"/><stop offset="1" stop-color="#f2f5f6" stop-opacity="0"/></radialGradient>
-          <radialGradient id="melt" cx="50%" cy="46%" r="52%"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+          <radialGradient id="melt" cx="50%" cy="48%" r="50%"><stop offset=".42" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
           <mask id="meltMask"><rect width="300" height="360" fill="url(#melt)"/></mask>
         </defs>
         <g filter="url(#ecto)" mask="url(#meltMask)">
-          <!-- pelo largo con raya al medio, cayendo a los lados -->
-          <path d="M150 50 C96 50 68 96 64 152 C60 212 56 282 50 352 L94 352 C92 292 94 232 98 182 C102 122 122 80 150 70 C178 80 198 122 202 182 C206 232 208 292 206 352 L250 352 C244 282 240 212 236 152 C232 96 204 50 150 50Z" fill="#9aa3a8" opacity=".3" filter="url(#soft6)"/>
-          <g fill="none" stroke="#c9d0d4" stroke-width="1.3" opacity=".22" filter="url(#soft1)" stroke-linecap="round">
-            <path d="M150 54 C110 68 88 130 84 220 C82 270 80 310 76 352"/><path d="M148 56 C118 72 100 140 98 230 C97 280 98 320 96 352"/>
-            <path d="M146 56 C100 64 74 120 70 200 C68 260 66 310 62 352"/><path d="M150 54 C126 64 110 100 106 150"/>
-            <path d="M150 54 C190 68 212 130 216 220 C218 270 220 310 224 352"/><path d="M152 56 C182 72 200 140 202 230 C203 280 202 320 204 352"/>
-            <path d="M154 56 C200 64 226 120 230 200 C232 260 234 310 238 352"/><path d="M150 54 C174 64 190 100 194 150"/>
-          </g>
           <!-- cara de niña: más pequeña y redonda -->
           <ellipse cx="150" cy="178" rx="68" ry="90" fill="url(#skin)" filter="url(#soft12)"/>
           <ellipse cx="150" cy="120" rx="44" ry="26" fill="url(#lite)" opacity=".45" filter="url(#soft12)"/>
-          <!-- grieta en la frente -->
-          <path d="M116 100 l6 8 l-3 7 l8 6 M122 108 l7 -3" fill="none" stroke="#6a0c0c" stroke-width="1.3" opacity=".75" filter="url(#soft1)"/>
           <!-- cejas tristes -->
           <path d="M100 140 C110 133 124 127 138 125" fill="none" stroke="#2d3337" stroke-width="3.2" opacity=".55" filter="url(#soft3)"/>
           <path d="M200 140 C190 133 176 127 162 125" fill="none" stroke="#2d3337" stroke-width="3.2" opacity=".55" filter="url(#soft3)"/>
@@ -1813,14 +1803,12 @@ const SCENES2 = {
   async payaso(T){
     quiet(T);
     const s = scene('s-payaso', `<video src="media/payaso.mp4" poster="media/payaso0.jpg" muted playsinline preload="auto"></video>`);
-    const v = s.querySelector('video'); v.load();
-    await new Promise(r => { if (v.readyState >= 2) r(); else v.addEventListener('loadeddata', r, { once: true }); setTimeout(r, 2500); });
-    if (!T.alive) return;
-    try { v.currentTime = 0; } catch (e) {}
-    s.classList.add('look');
-    if (!await T.wait(R(3500, 5000))) return;
+    const v = s.querySelector('video');
+    s.classList.add('look'); try { v.currentTime = 0; } catch (e) {}
+    const playing = new Promise(r => { v.addEventListener('playing', r, { once: true }); setTimeout(r, 1500); });
     v.play().catch(() => {});
-    if (!await T.wait(650)) return;
+    await playing;
+    if (!await T.wait(550)) return;
     Sound.grito(); flash(); vibrate([260, 60, 480]); s.classList.add('hit');
     if (!await T.wait(2400)) return;
     screamed();
@@ -1946,7 +1934,7 @@ let tracing = false, igniting = false, lastMark = null, lateT = null;
 const lit = new Set();
 let vidsReady = false;
 function primeAudio(){ Sound.start(); Voice.unlock(); Sound.loadGrito();
-  if (!vidsReady) { vidsReady = true; ['jumpV', 'jumpP', 'amb'].forEach(id => { const v = $(id), p = v.play(); if (p) p.then(() => { v.pause(); try { v.currentTime = 0; } catch (e) {} }).catch(() => {}); }); }
+  if (!vidsReady) { vidsReady = true; ['media/payaso.mp4', 'media/aparece.mp4', 'media/payaso0.jpg'].forEach(u => fetch(u).catch(() => {})); ['jumpV', 'jumpP', 'amb'].forEach(id => { const v = $(id), p = v.play(); if (p) p.then(() => { v.pause(); try { v.currentTime = 0; } catch (e) {} }).catch(() => {}); }); }
 }
 function sizeTrail(){ const r = trail.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); trail.width = r.width * d; trail.height = r.height * d; }
 sizeTrail(); addEventListener('resize', sizeTrail);
