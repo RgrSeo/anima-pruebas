@@ -1814,26 +1814,6 @@ const SCENES2 = {
     screamed();
   },
 
-  // Escaleras: «¿Quieres ver cómo bajo las escaleras?» (con voz dulce)… y baja a saltos hacia la cámara
-  async escaleras(T){
-    await spiritSay('¿Quieres ver… cómo bajo las escaleras? [giggles]');
-    if (!T.alive) return;
-    Subs.clear();
-    quiet(T);
-    const s = scene('s-esc', `<img src="media/escaleras.jpg" alt="">`);
-    const im = s.querySelector('img');
-    const steps = [1, 1.1, 1.22, 1.36, 1.54, 1.78, 2.1];
-    for (let i = 0; i < steps.length; i++) {
-      if (!await T.wait(i ? R(420, 700) : 1600)) return;
-      im.style.transform = `scale(${steps[i]})`; Sound.beat(.55); vibrate(30);
-    }
-    if (!await T.wait(350)) return;
-    im.style.transition = 'transform .22s cubic-bezier(.6,0,1,1)'; im.style.transform = 'scale(4.5)';
-    Sound.grito(); flash(); vibrate([260, 60, 480]); s.classList.add('hit');
-    if (!await T.wait(2400)) return;
-    screamed();
-  },
-
   // 9 · Dedo sobre la cámara: «Estoy leyendo tu sangre»
   async sangre(T){
     const s = scene('s-sangre', `<video muted playsinline></video><div class="red"></div><canvas class="ecg"></canvas><div class="bpm">LEYENDO<b>--</b></div>`);
@@ -1895,7 +1875,7 @@ const SCENES2 = {
   },
 };
 // Los sustos nuevos se lanzan como los de siempre: { t: 'scare', k }
-['mente', 'apagado', 'llamada', 'cruz', 'verme', 'congelada', 'detras', 'foto', 'sangre', 'payaso', 'escaleras'].forEach(k => { SCARES[k] = () => runScene(k); });
+['mente', 'apagado', 'llamada', 'cruz', 'verme', 'congelada', 'detras', 'foto', 'sangre', 'payaso'].forEach(k => { SCARES[k] = () => runScene(k); });
 SCARES.rincon = () => { if (!cur) cornerGirl(true); };
 SCARES.posesion = () => { jumpScare('posesion').then(screamed); };
 SCARES.parar = stopScene;
