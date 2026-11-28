@@ -306,6 +306,14 @@ body.ambfull .stage{opacity:.12;transition:opacity 1.2s}
 .bpm{position:absolute;left:0;right:0;top:calc(18px + env(safe-area-inset-top));text-align:center;font:14px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;color:#ffb3b3;opacity:0;transition:opacity .6s}
 .bpm b{display:block;font-size:44px;font-weight:400;color:#ffdddd}
 .s-sangre.reading .bpm{opacity:.85}
+/* v2: foto de la niña que aparece un instante */
+.flashface{position:absolute;inset:-2%;width:104%;height:104%;object-fit:cover;opacity:0;pointer-events:none;z-index:2;mix-blend-mode:screen;
+  filter:grayscale(.35) contrast(1.12);-webkit-mask:radial-gradient(ellipse 48% 50% at 50% 46%,#000 50%,transparent 100%);mask:radial-gradient(ellipse 48% 50% at 50% 46%,#000 50%,transparent 100%)}
+/* payaso y escaleras */
+.s-payaso video{opacity:0;transition:opacity 1.6s ease-in;filter:brightness(.95)}
+.s-payaso.look video{opacity:1}
+.s-payaso.hit video,.s-esc.hit img{animation:jumpshake .08s infinite}
+.s-esc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 40%;filter:grayscale(.7) contrast(1.2) brightness(.8)}
 </style>
 </head>
 <body class="dormant">
@@ -347,33 +355,67 @@ body.ambfull .stage{opacity:.12;transition:opacity 1.2s}
     <div class="orbwrap" id="orbwrap">
       <div class="orb" id="orb"></div>
       <div class="smoke"></div><div class="smoke b"></div>
-      <svg class="face" id="face" viewBox="0 0 300 300" aria-hidden="true">
+      <svg class="face" id="face" viewBox="0 0 300 360" aria-hidden="true">
         <defs>
-          <filter id="ecto" x="-20%" y="-20%" width="140%" height="140%">
+          <filter id="ecto" x="-30%" y="-30%" width="160%" height="160%">
             <feTurbulence type="fractalNoise" baseFrequency=".012 .02" numOctaves="3" seed="4" result="n">
               <animate attributeName="baseFrequency" dur="11s" values=".012 .02;.017 .03;.012 .02" repeatCount="indefinite"/>
             </feTurbulence>
             <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>
           </filter>
-          <radialGradient id="melt" cx="50%" cy="44%" r="50%"><stop offset=".42" stop-color="#fff"/><stop offset=".78" stop-color="#555"/><stop offset="1" stop-color="#000"/></radialGradient>
-          <mask id="meltMask"><rect width="300" height="300" fill="url(#melt)"/></mask>
-          <linearGradient id="jawGV" x1="0" y1="166" x2="0" y2="238" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".62" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
-          <linearGradient id="jawGH" x1="104" y1="0" x2="216" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#000"/><stop offset=".22" stop-color="#fff"/><stop offset=".78" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
-          <mask id="jawV" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="300"><rect x="0" y="166" width="300" height="80" fill="url(#jawGV)"/></mask>
-          <mask id="jawH" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="300"><rect x="104" y="0" width="112" height="300" fill="url(#jawGH)"/></mask>
-          <filter id="holeBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>
+          <filter id="soft1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1"/></filter>
+          <filter id="soft3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
+          <filter id="soft6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+          <filter id="soft12" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+          <radialGradient id="skin" cx="50%" cy="42%" r="55%"><stop offset="0" stop-color="#eef1f2" stop-opacity=".92"/><stop offset=".6" stop-color="#a8b1b6" stop-opacity=".5"/><stop offset="1" stop-color="#5d6468" stop-opacity="0"/></radialGradient>
+          <radialGradient id="void"><stop offset="0" stop-color="#000"/><stop offset=".55" stop-color="#000" stop-opacity=".88"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+          <radialGradient id="lite"><stop offset="0" stop-color="#f6f8f9" stop-opacity=".95"/><stop offset="1" stop-color="#f2f5f6" stop-opacity="0"/></radialGradient>
+          <radialGradient id="melt" cx="50%" cy="46%" r="52%"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+          <mask id="meltMask"><rect width="300" height="360" fill="url(#melt)"/></mask>
         </defs>
         <g filter="url(#ecto)" mask="url(#meltMask)">
-          <image id="faceA" href="media/cara.jpg" x="0" y="0" width="300" height="300"/>
-          <image id="faceB" href="media/cara-negra.jpg" x="0" y="0" width="300" height="300" opacity="0"/>
-          <image id="faceC" href="media/cara-grito.jpg" x="0" y="0" width="300" height="300" opacity="0"/>
-          <ellipse id="mouthHole" cx="160" cy="166" rx="23" ry=".8" fill="#000" filter="url(#holeBlur)"/>
-          <g id="jaw"><g mask="url(#jawH)"><g mask="url(#jawV)">
-            <image href="media/cara.jpg" x="0" y="0" width="300" height="300"/>
-            <image id="jawB" href="media/cara-negra.jpg" x="0" y="0" width="300" height="300" opacity="0"/>
-          </g></g></g>
+          <!-- pelo largo con raya al medio, cayendo a los lados -->
+          <path d="M150 50 C96 50 68 96 64 152 C60 212 56 282 50 352 L94 352 C92 292 94 232 98 182 C102 122 122 80 150 70 C178 80 198 122 202 182 C206 232 208 292 206 352 L250 352 C244 282 240 212 236 152 C232 96 204 50 150 50Z" fill="#9aa3a8" opacity=".3" filter="url(#soft6)"/>
+          <g fill="none" stroke="#c9d0d4" stroke-width="1.3" opacity=".22" filter="url(#soft1)" stroke-linecap="round">
+            <path d="M150 54 C110 68 88 130 84 220 C82 270 80 310 76 352"/><path d="M148 56 C118 72 100 140 98 230 C97 280 98 320 96 352"/>
+            <path d="M146 56 C100 64 74 120 70 200 C68 260 66 310 62 352"/><path d="M150 54 C126 64 110 100 106 150"/>
+            <path d="M150 54 C190 68 212 130 216 220 C218 270 220 310 224 352"/><path d="M152 56 C182 72 200 140 202 230 C203 280 202 320 204 352"/>
+            <path d="M154 56 C200 64 226 120 230 200 C232 260 234 310 238 352"/><path d="M150 54 C174 64 190 100 194 150"/>
+          </g>
+          <!-- cara de niña: más pequeña y redonda -->
+          <ellipse cx="150" cy="178" rx="68" ry="90" fill="url(#skin)" filter="url(#soft12)"/>
+          <ellipse cx="150" cy="120" rx="44" ry="26" fill="url(#lite)" opacity=".45" filter="url(#soft12)"/>
+          <!-- grieta en la frente -->
+          <path d="M116 100 l6 8 l-3 7 l8 6 M122 108 l7 -3" fill="none" stroke="#6a0c0c" stroke-width="1.3" opacity=".75" filter="url(#soft1)"/>
+          <!-- cejas tristes -->
+          <path d="M100 140 C110 133 124 127 138 125" fill="none" stroke="#2d3337" stroke-width="3.2" opacity=".55" filter="url(#soft3)"/>
+          <path d="M200 140 C190 133 176 127 162 125" fill="none" stroke="#2d3337" stroke-width="3.2" opacity=".55" filter="url(#soft3)"/>
+          <!-- ojeras -->
+          <ellipse cx="123" cy="159" rx="25" ry="21" fill="url(#void)" filter="url(#soft6)"/>
+          <ellipse cx="177" cy="159" rx="25" ry="21" fill="url(#void)" filter="url(#soft6)"/>
+          <!-- ojos con brillo (humanos) -->
+          <ellipse cx="124" cy="157" rx="11" ry="10" fill="#06080a" filter="url(#soft1)"/>
+          <ellipse cx="176" cy="157" rx="11" ry="10" fill="#06080a" filter="url(#soft1)"/>
+          <circle cx="128" cy="153" r="2.2" fill="#e9eff1" opacity=".75"/><circle cx="180" cy="153" r="2.2" fill="#e9eff1" opacity=".75"/>
+          <!-- ojos negros (al hablar o tras un susto) -->
+          <g id="eyesB" opacity="0"><ellipse cx="124" cy="158" rx="17" ry="15" fill="#000" filter="url(#soft3)"/><ellipse cx="176" cy="158" rx="17" ry="15" fill="#000" filter="url(#soft3)"/></g>
+          <!-- nariz pequeña -->
+          <path d="M150 166 C147 180 146 191 145 199 L155 199 C154 191 153 180 150 166Z" fill="url(#lite)" opacity=".5" filter="url(#soft3)"/>
+          <ellipse cx="144" cy="204" rx="3.5" ry="2" fill="#000" opacity=".55" filter="url(#soft1)"/>
+          <ellipse cx="156" cy="204" rx="3.5" ry="2" fill="#000" opacity=".55" filter="url(#soft1)"/>
+          <!-- mejillas hundidas -->
+          <ellipse cx="110" cy="202" rx="15" ry="26" fill="#000" opacity=".2" filter="url(#soft6)"/>
+          <ellipse cx="190" cy="202" rx="15" ry="26" fill="#000" opacity=".2" filter="url(#soft6)"/>
+          <!-- boca: puchero triste que se abre con la voz -->
+          <ellipse id="lip" cx="150" cy="232" rx="22" ry="9" fill="url(#lite)" opacity=".32" filter="url(#soft6)"/>
+          <ellipse id="mouth" cx="150" cy="232" rx="13" ry="3" fill="url(#void)" filter="url(#soft3)"/>
+          <path d="M135 235 q-4 3 -6 7 M165 235 q4 3 6 7" fill="none" stroke="#000" stroke-width="2" opacity=".35" filter="url(#soft1)"/>
+          <!-- barbilla y cuello -->
+          <ellipse cx="150" cy="258" rx="24" ry="12" fill="url(#lite)" opacity=".25" filter="url(#soft6)"/>
+          <ellipse cx="150" cy="322" rx="30" ry="40" fill="url(#lite)" opacity=".12" filter="url(#soft12)"/>
         </g>
       </svg>
+      <img id="flashFace" class="flashface" src="media/cara.jpg" alt="">
       <canvas id="trail"></canvas>
       <svg id="sigil" viewBox="0 0 200 200" aria-hidden="true">
         <defs><filter id="emberGlow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
@@ -731,6 +773,19 @@ const Sound = (() => {
       o.connect(g); g.connect(master); o.start(t + k * .4); o.stop(t + k * .4 + .25); }
   }
 
+  let gritoBuf = null, gritoLoading = false;
+  function loadGrito(){
+    if (gritoBuf || gritoLoading || !init()) return; gritoLoading = true;
+    fetch('media/grito.mp3').then(r => r.arrayBuffer()).then(decode).then(b => { gritoBuf = b; }).catch(() => { gritoLoading = false; });
+  }
+  function grito(){
+    if (!ready()) return;
+    if (!gritoBuf) { loadGrito(); scream(); return; }
+    const src = ctx.createBufferSource(), g = ctx.createGain(), w = ctx.createGain();
+    src.buffer = gritoBuf; g.gain.value = 1; w.gain.value = .22;
+    src.connect(g); g.connect(master); g.connect(w); w.connect(bus); src.start();
+  }
+
   function start(){
     if (!on || !init()) return;
     if (ctx.state === 'suspended') ctx.resume();
@@ -744,7 +799,7 @@ const Sound = (() => {
     else if (ctx) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.linearRampToValueAtTime(0, ctx.currentTime + .4); }
   }
   return { start, setOn, get on(){ return on; }, heartbeat, creak, knock, glass, musicBox, stinger, rise, shatter, tick, staticNoise, scream,
-           playVoice, stopVoice, level, whisperLevel, decode, hush, beat, whisper, ring, line, busy };
+           playVoice, stopVoice, level, whisperLevel, decode, hush, beat, whisper, ring, line, busy, grito, loadGrito };
 })();
 
 // ================= SUBTÍTULOS =================
@@ -908,7 +963,7 @@ const SCARES = {
   figure:  () => { Sound.creak(); setTimeout(() => showFigure(), 400); },
   candles: candlesOut,
   eyes:    () => { showEyes(); Sound.creak(); },
-  scream:  () => { Sound.stinger(); flash(); shake(); Glitch.lose(700); crack(); Sound.shatter(); faceBoost = 1; showFigure('center'); vibrate([90, 40, 160]); },
+  scream:  () => { Sound.grito(); flash(); shake(); Glitch.lose(700); faceBoost = 1; showFigure('center'); vibrate([90, 40, 160]); },
 };
 // Sucesos sueltos de ambiente mientras el espíritu está despierto
 (function haunt(){
@@ -986,8 +1041,9 @@ let lastGlitch = '';
 
 // ---------- La presencia late con la voz ----------
 (function orbLoop(){
-  const orb = $('orb'), face = $('face'), faceB = $('faceB'), faceC = $('faceC'), jaw = $('jaw'), jawB = $('jawB'), hole = $('mouthHole'), disp = face.querySelector('feDisplacementMap');
-  let jo = 0, nextFlash = 0, flashUntil = 0;
+  const orb = $('orb'), face = $('face'), mouth = $('mouth'), lip = $('lip'), eyesB = $('eyesB'), ff = $('flashFace'), disp = face.querySelector('feDisplacementMap');
+  let nextFlash = 0, flashUntil = 0, flashN = 0, blink2 = 0;
+  const FLASH = ['media/cara.jpg', 'media/cara-grito.jpg']; FLASH.forEach(u => { const i = new Image(); i.src = u; });
   let v = 0, fv = 0, dis = 0, disOn = false, nextDis = 0, disUntil = 0, eb = 0;
   function frame(ms){
     const t = ms / 1000; let target, wl = 0;
@@ -1010,20 +1066,23 @@ let lastGlitch = '';
     if (disOn && (talking || faceBoost > .5 || ms > disUntil)) { disOn = false; nextDis = ms + R(10000, 20000); }
     dis += ((disOn ? 1 : 0) - dis) * (disOn ? .018 : (talking ? .12 : .035));
     disp.setAttribute('scale', (9 + dis * 85 + (talking ? v * 12 : 0)).toFixed(1));
-    // de vez en cuando, su cara gritando aparece un instante
-    if (!nextFlash) nextFlash = ms + R(20000, 40000);
-    if (awake && !talking && !cur && ms > nextFlash) { flashUntil = ms + R(140, 240); nextFlash = ms + R(25000, 55000); Glitch.hit(260, .25); }
+    // de vez en cuando aparece un instante la foto de la niña: una vez tranquila, la siguiente gritando
+    if (!nextFlash) nextFlash = ms + R(15000, 30000);
+    if (awake && !talking && !cur && ms > nextFlash) {
+      ff.src = FLASH[flashN++ % 2]; flashUntil = ms + R(170, 300);
+      blink2 = Math.random() < .35 ? ms + R(450, 650) : 0;
+      nextFlash = ms + R(18000, 40000); Glitch.hit(240, .22);
+    }
+    if (blink2 && ms > blink2) { flashUntil = ms + R(90, 160); blink2 = 0; }
     const fl = ms < flashUntil;
-    face.style.opacity = fl ? '.9' : (fv * (1 - dis * .97)).toFixed(3);
-    faceC.setAttribute('opacity', fl ? 1 : 0); jaw.style.display = fl ? 'none' : '';
-    eb += (((talking || faceBoost > .45 || poss) ? 1 : 0) - eb) * .03; faceB.setAttribute('opacity', eb.toFixed(3)); jawB.setAttribute('opacity', eb.toFixed(3));
-    // la boca se abre con la voz: la barbilla baja y deja ver la boca negra
+    ff.style.opacity = fl ? '.95' : '0';
+    face.style.opacity = fl ? '0' : (fv * (1 - dis * .97)).toFixed(3);
+    eb += (((talking || faceBoost > .45 || poss) ? 1 : 0) - eb) * .03; eyesB.setAttribute('opacity', eb.toFixed(3));
+    // la boca se abre con la voz
     const synth = Voice.mode === 'tts' || Voice.mode === 'mute';   // voz del navegador: el nivel es inventado
-    const openT = talking ? Math.min(1, Math.max(0, synth ? (v - .36) * 3.2 : (v - .05) * 1.8)) : 0;
-    jo += (openT - jo) * (openT > jo ? .45 : .25);
-    const dd = jo * 11;
-    jaw.setAttribute('transform', 'translate(0 ' + dd.toFixed(2) + ')');
-    hole.setAttribute('cy', (166 + dd / 2).toFixed(2)); hole.setAttribute('ry', (dd / 2 + .8).toFixed(2)); hole.setAttribute('rx', (21 + jo * 4).toFixed(2));
+    const open = talking ? Math.min(1, Math.max(0, synth ? (v - .3) * 2.4 : v * 1.4)) : Math.max(faceBoost * .6, poss ? .05 : 0);
+    mouth.setAttribute('ry', (3 + open * 30).toFixed(1)); mouth.setAttribute('rx', (13 + open * 7).toFixed(1)); mouth.setAttribute('cy', (232 + open * 8).toFixed(1));
+    lip.setAttribute('ry', (9 + open * 28).toFixed(1)); lip.setAttribute('cy', (232 + open * 8).toFixed(1));
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -1314,8 +1373,7 @@ function jumpScare(kind){
   (v === a ? b : a).style.display = 'none'; v.style.display = 'block';
   try { v.currentTime = 0; } catch (e) {}
   j.classList.remove('on'); void j.offsetWidth; j.classList.add('on'); v.play().catch(() => {});
-  Sound.stinger(); Sound.scream(); flash(); shake(); vibrate([260, 60, 480]);
-  setTimeout(() => { crack(); Sound.shatter(); }, 180);
+  Sound.grito(); flash(); shake(); vibrate([260, 60, 480]);
   return new Promise(res => setTimeout(() => { j.classList.remove('on'); v.pause(); faceBoost = 1; res(); }, 2900));
 }
 async function fingerScare(my){
@@ -1595,9 +1653,9 @@ const SCENES2 = {
     if (!await T.wait(600)) return;
     s.classList.add('end'); try { vid.currentTime = 0; } catch (e) {} vid.play().catch(() => {});
     if (!await T.wait(3250)) return;
-    Sound.scream(); vibrate([200, 60, 300]);
+    Sound.grito(); vibrate([200, 60, 300]);
     if (!await T.wait(1150)) return;
-    Sound.stinger(); flash(); shake(); vibrate(400);
+    flash(); vibrate(400);
     await T.wait(2700); screamed();
   },
 
@@ -1743,12 +1801,48 @@ const SCENES2 = {
     }
     c.putImageData(img, 0, 0);
     if (!await T.wait(2200)) return;
-    crack(); Sound.shatter(); vibrate(140);
+    Glitch.hit(500, .6); Sound.staticNoise(500, .4); vibrate(140);
     if (!await T.wait(500)) return;
     s.querySelector('.yt').classList.add('on');
     Agent.setMuted(!Sound.on);
     spiritSay('[whispers] Ya te tengo… [laughs]');
     await T.wait(7000);
+  },
+
+  // Payaso: quieto al fondo de la habitación… y de golpe se echa encima de la cámara
+  async payaso(T){
+    quiet(T);
+    const s = scene('s-payaso', `<video src="media/payaso.mp4" poster="media/payaso0.jpg" muted playsinline preload="auto"></video>`);
+    const v = s.querySelector('video'); v.load();
+    await new Promise(r => { if (v.readyState >= 2) r(); else v.addEventListener('loadeddata', r, { once: true }); setTimeout(r, 2500); });
+    if (!T.alive) return;
+    try { v.currentTime = 0; } catch (e) {}
+    s.classList.add('look');
+    if (!await T.wait(R(3500, 5000))) return;
+    v.play().catch(() => {});
+    if (!await T.wait(650)) return;
+    Sound.grito(); flash(); vibrate([260, 60, 480]); s.classList.add('hit');
+    if (!await T.wait(2400)) return;
+    screamed();
+  },
+
+  // Escaleras: «¿Quieres ver cómo bajo las escaleras?» (con voz dulce)… y baja a saltos hacia la cámara
+  async escaleras(T){
+    await spiritSay('¿Quieres ver… cómo bajo las escaleras? [giggles]');
+    if (!T.alive) return;
+    quiet(T);
+    const s = scene('s-esc', `<img src="media/escaleras.jpg" alt="">`);
+    const im = s.querySelector('img');
+    const steps = [1, 1.1, 1.22, 1.36, 1.54, 1.78, 2.1];
+    for (let i = 0; i < steps.length; i++) {
+      if (!await T.wait(i ? R(420, 700) : 1600)) return;
+      im.style.transform = `scale(${steps[i]})`; Sound.beat(.55); vibrate(30);
+    }
+    if (!await T.wait(350)) return;
+    im.style.transition = 'transform .22s cubic-bezier(.6,0,1,1)'; im.style.transform = 'scale(4.5)';
+    Sound.grito(); flash(); vibrate([260, 60, 480]); s.classList.add('hit');
+    if (!await T.wait(2400)) return;
+    screamed();
   },
 
   // 9 · Dedo sobre la cámara: «Estoy leyendo tu sangre»
@@ -1812,7 +1906,7 @@ const SCENES2 = {
   },
 };
 // Los sustos nuevos se lanzan como los de siempre: { t: 'scare', k }
-['mente', 'apagado', 'llamada', 'cruz', 'verme', 'congelada', 'detras', 'foto', 'sangre'].forEach(k => { SCARES[k] = () => runScene(k); });
+['mente', 'apagado', 'llamada', 'cruz', 'verme', 'congelada', 'detras', 'foto', 'sangre', 'payaso', 'escaleras'].forEach(k => { SCARES[k] = () => runScene(k); });
 SCARES.rincon = () => { if (!cur) cornerGirl(true); };
 SCARES.posesion = () => { jumpScare('posesion').then(screamed); };
 SCARES.parar = stopScene;
@@ -1850,7 +1944,7 @@ for (let i = 0; i < MARKS; i++) {
 let tracing = false, igniting = false, lastMark = null, lateT = null;
 const lit = new Set();
 let vidsReady = false;
-function primeAudio(){ Sound.start(); Voice.unlock();
+function primeAudio(){ Sound.start(); Voice.unlock(); Sound.loadGrito();
   if (!vidsReady) { vidsReady = true; ['jumpV', 'jumpP', 'amb'].forEach(id => { const v = $(id), p = v.play(); if (p) p.then(() => { v.pause(); try { v.currentTime = 0; } catch (e) {} }).catch(() => {}); }); }
 }
 function sizeTrail(){ const r = trail.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); trail.width = r.width * d; trail.height = r.height * d; }
