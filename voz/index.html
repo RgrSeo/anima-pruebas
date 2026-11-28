@@ -201,7 +201,7 @@ body.glitch .stage{animation:tear .42s steps(1) infinite}
 }
 
 /* ===================== v2 (pruebas): cara de la niña y sustos nuevos ===================== */
-.face{mix-blend-mode:screen;filter:blur(2.4px) grayscale(.3)}
+.face{mix-blend-mode:screen;filter:blur(.8px) grayscale(1) contrast(1.35)}
 #amb{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:54% 50%;z-index:1;opacity:0;pointer-events:none;
   mix-blend-mode:screen;filter:grayscale(1) contrast(1.3) blur(1.2px);transition:opacity 1.6s ease-in-out}
 /* Susto: vídeo de la niña a pantalla completa (encima de todo) */
@@ -316,6 +316,8 @@ body.ambfull .stage{opacity:.12;transition:opacity 1.2s}
 #scene video.bg{filter:blur(18px) brightness(.35) grayscale(1);transform:scale(1.15)}
 #scene video.fg{object-fit:contain;filter:contrast(1.15) brightness(.95)}
 .s-esc.gone video{opacity:0}
+.s-comer video.fg{transform:scale(1.8);animation:comershake .1s infinite}
+@keyframes comershake{0%{transform:scale(1.8)}50%{transform:scale(1.85) translate(-4px,3px)}100%{transform:scale(1.8) translate(3px,-2px)}}
 .s-payaso.look video{opacity:1}
 .s-payaso.hit video,.s-esc.hit img{animation:jumpshake .08s infinite}
 .s-esc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 40%;filter:grayscale(.7) contrast(1.2) brightness(.8)}
@@ -368,46 +370,44 @@ body.ambfull .stage{opacity:.12;transition:opacity 1.2s}
             </feTurbulence>
             <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>
           </filter>
-          <filter id="soft1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1"/></filter>
+          <!-- arrastre (como una foto movida) y grano que se come la piel -->
+          <filter id="grit" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="3.2 .9" result="smear"/>
+            <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="1" seed="9" result="t"/>
+            <feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.55" result="holes"/>
+            <feComposite in="smear" in2="holes" operator="in"/>
+          </filter>
           <filter id="soft3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
           <filter id="soft6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
           <filter id="soft12" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
-          <radialGradient id="skin" cx="50%" cy="42%" r="55%"><stop offset="0" stop-color="#eef1f2" stop-opacity=".92"/><stop offset=".6" stop-color="#a8b1b6" stop-opacity=".5"/><stop offset="1" stop-color="#5d6468" stop-opacity="0"/></radialGradient>
-          <radialGradient id="void"><stop offset="0" stop-color="#000"/><stop offset=".55" stop-color="#000" stop-opacity=".88"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
-          <radialGradient id="lite"><stop offset="0" stop-color="#f6f8f9" stop-opacity=".95"/><stop offset="1" stop-color="#f2f5f6" stop-opacity="0"/></radialGradient>
-          <radialGradient id="melt" cx="50%" cy="48%" r="50%"><stop offset=".42" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+          <radialGradient id="skin" cx="48%" cy="40%" r="55%"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#d9dfe2" stop-opacity=".85"/><stop offset=".8" stop-color="#7d868b" stop-opacity=".35"/><stop offset="1" stop-color="#5d6468" stop-opacity="0"/></radialGradient>
+          <radialGradient id="void"><stop offset="0" stop-color="#000"/><stop offset=".6" stop-color="#000" stop-opacity=".92"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+          <radialGradient id="lite"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#f2f5f6" stop-opacity="0"/></radialGradient>
+          <radialGradient id="melt" cx="50%" cy="46%" r="52%"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
           <mask id="meltMask"><rect width="300" height="360" fill="url(#melt)"/></mask>
         </defs>
         <g filter="url(#ecto)" mask="url(#meltMask)">
-          <!-- cara de niña: más pequeña y redonda -->
-          <ellipse cx="150" cy="178" rx="68" ry="90" fill="url(#skin)" filter="url(#soft12)"/>
-          <ellipse cx="150" cy="120" rx="44" ry="26" fill="url(#lite)" opacity=".45" filter="url(#soft12)"/>
-          <!-- cejas tristes -->
-          <path d="M100 140 C110 133 124 127 138 125" fill="none" stroke="#2d3337" stroke-width="3.2" opacity=".55" filter="url(#soft3)"/>
-          <path d="M200 140 C190 133 176 127 162 125" fill="none" stroke="#2d3337" stroke-width="3.2" opacity=".55" filter="url(#soft3)"/>
-          <!-- ojeras -->
-          <ellipse cx="123" cy="159" rx="25" ry="21" fill="url(#void)" filter="url(#soft6)"/>
-          <ellipse cx="177" cy="159" rx="25" ry="21" fill="url(#void)" filter="url(#soft6)"/>
-          <!-- ojos con brillo (humanos) -->
-          <ellipse cx="124" cy="157" rx="11" ry="10" fill="#06080a" filter="url(#soft1)"/>
-          <ellipse cx="176" cy="157" rx="11" ry="10" fill="#06080a" filter="url(#soft1)"/>
-          <circle cx="128" cy="153" r="2.2" fill="#e9eff1" opacity=".75"/><circle cx="180" cy="153" r="2.2" fill="#e9eff1" opacity=".75"/>
-          <!-- ojos negros (al hablar o tras un susto) -->
-          <g id="eyesB" opacity="0"><ellipse cx="124" cy="158" rx="17" ry="15" fill="#000" filter="url(#soft3)"/><ellipse cx="176" cy="158" rx="17" ry="15" fill="#000" filter="url(#soft3)"/></g>
-          <!-- nariz pequeña -->
-          <path d="M150 166 C147 180 146 191 145 199 L155 199 C154 191 153 180 150 166Z" fill="url(#lite)" opacity=".5" filter="url(#soft3)"/>
-          <ellipse cx="144" cy="204" rx="3.5" ry="2" fill="#000" opacity=".55" filter="url(#soft1)"/>
-          <ellipse cx="156" cy="204" rx="3.5" ry="2" fill="#000" opacity=".55" filter="url(#soft1)"/>
-          <!-- mejillas hundidas -->
-          <ellipse cx="110" cy="202" rx="15" ry="26" fill="#000" opacity=".2" filter="url(#soft6)"/>
-          <ellipse cx="190" cy="202" rx="15" ry="26" fill="#000" opacity=".2" filter="url(#soft6)"/>
-          <!-- boca: puchero triste que se abre con la voz -->
-          <ellipse id="lip" cx="150" cy="232" rx="22" ry="9" fill="url(#lite)" opacity=".32" filter="url(#soft6)"/>
-          <ellipse id="mouth" cx="150" cy="232" rx="13" ry="3" fill="url(#void)" filter="url(#soft3)"/>
-          <path d="M135 235 q-4 3 -6 7 M165 235 q4 3 6 7" fill="none" stroke="#000" stroke-width="2" opacity=".35" filter="url(#soft1)"/>
-          <!-- barbilla y cuello -->
-          <ellipse cx="150" cy="258" rx="24" ry="12" fill="url(#lite)" opacity=".25" filter="url(#soft6)"/>
-          <ellipse cx="150" cy="322" rx="30" ry="40" fill="url(#lite)" opacity=".12" filter="url(#soft12)"/>
+          <!-- estelas: la cara se mueve a tirones y deja rastro, como en el GIF -->
+          <use id="tr2" href="#core" opacity=".16"/>
+          <use id="tr1" href="#core" opacity=".3"/>
+          <g id="coreT"><g id="core" filter="url(#grit)">
+            <ellipse cx="150" cy="176" rx="70" ry="92" fill="url(#skin)" filter="url(#soft6)" transform="rotate(-7 150 176)"/>
+            <ellipse cx="146" cy="118" rx="42" ry="24" fill="url(#lite)" opacity=".6" filter="url(#soft6)"/>
+            <ellipse cx="108" cy="214" rx="20" ry="16" fill="url(#lite)" opacity=".45" filter="url(#soft6)"/>
+            <!-- cuencas vacías, una más grande que la otra -->
+            <ellipse cx="120" cy="158" rx="25" ry="30" fill="url(#void)" filter="url(#soft6)" transform="rotate(-10 120 158)"/>
+            <ellipse cx="181" cy="153" rx="31" ry="35" fill="url(#void)" filter="url(#soft6)" transform="rotate(12 181 153)"/>
+            <ellipse cx="121" cy="160" rx="14" ry="19" fill="#000" filter="url(#soft3)" transform="rotate(-10 121 160)"/>
+            <ellipse cx="182" cy="155" rx="19" ry="23" fill="#000" filter="url(#soft3)" transform="rotate(12 182 155)"/>
+            <g id="eyesB" opacity="0"><ellipse cx="121" cy="160" rx="19" ry="24" fill="#000" filter="url(#soft3)"/><ellipse cx="182" cy="155" rx="24" ry="28" fill="#000" filter="url(#soft3)"/></g>
+            <!-- nariz: dos rendijas -->
+            <ellipse cx="142" cy="203" rx="4" ry="2.4" fill="#000" opacity=".7" filter="url(#soft3)"/>
+            <ellipse cx="156" cy="202" rx="4" ry="2.4" fill="#000" opacity=".7" filter="url(#soft3)"/>
+            <!-- boca: un agujero negro que se abre con la voz -->
+            <ellipse id="lip" cx="148" cy="236" rx="26" ry="12" fill="url(#lite)" opacity=".4" filter="url(#soft6)"/>
+            <ellipse id="mouth" cx="148" cy="236" rx="14" ry="5" fill="#000" filter="url(#soft3)"/>
+            <ellipse cx="150" cy="320" rx="34" ry="42" fill="url(#lite)" opacity=".14" filter="url(#soft12)"/>
+          </g></g>
         </g>
       </svg>
       <img id="flashFace" class="flashface" src="media/cara.jpg" alt="">
@@ -1087,6 +1087,10 @@ let lastGlitch = '';
 // ---------- La presencia late con la voz ----------
 (function orbLoop(){
   const orb = $('orb'), face = $('face'), mouth = $('mouth'), lip = $('lip'), eyesB = $('eyesB'), ff = $('flashFace'), disp = face.querySelector('feDisplacementMap');
+  const coreT = $('coreT'), tr1 = $('tr1'), tr2 = $('tr2');
+  const P0 = { x: 0, y: 0, r: 0 }, P1 = { x: 0, y: 0, r: 0 }, P2 = { x: 0, y: 0, r: 0 }, PT = { x: 0, y: 0, r: 0 }; let nextTwitch = 0;
+  const moveTo = (p, q, k) => { p.x += (q.x - p.x) * k; p.y += (q.y - p.y) * k; p.r += (q.r - p.r) * k; };
+  const tf = p => `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.r.toFixed(1)} 150 180)`;
   let nextFlash = 0, flashUntil = 0, flashN = 0, blink2 = 0;
   const FLASH = ['media/cara.jpg', 'media/cara-grito.jpg']; FLASH.forEach(u => { const i = new Image(); i.src = u; });
   let v = 0, fv = 0, dis = 0, disOn = false, nextDis = 0, disUntil = 0, eb = 0;
@@ -1124,11 +1128,19 @@ let lastGlitch = '';
     ff.style.opacity = fl ? '.95' : '0';
     face.style.opacity = fl ? '0' : (fv * (1 - dis * .97)).toFixed(3);
     eb += (((talking || faceBoost > .45 || poss) ? 1 : 0) - eb) * .03; eyesB.setAttribute('opacity', eb.toFixed(3));
+    // la cabeza da tirones y deja estela (la cara se mueve rápido; las copias van detrás)
+    if (ms > nextTwitch) {
+      const big = Math.random() < (talking ? .45 : .25);
+      PT.x = R(-1, 1) * (big ? 16 : 6); PT.y = R(-1, 1) * (big ? 9 : 4); PT.r = R(-1, 1) * (big ? 11 : 4);
+      nextTwitch = ms + (talking ? R(250, 900) : R(700, 2600));
+    }
+    moveTo(P0, PT, .45); moveTo(P1, P0, .16); moveTo(P2, P1, .08);
+    coreT.setAttribute('transform', tf(P0)); tr1.setAttribute('transform', tf(P1)); tr2.setAttribute('transform', tf(P2));
     // la boca se abre con la voz
     const synth = Voice.mode === 'tts' || Voice.mode === 'mute';   // voz del navegador: el nivel es inventado
     const open = talking ? Math.min(1, Math.max(0, synth ? (v - .3) * 2.4 : v * 1.4)) : Math.max(faceBoost * .6, poss ? .05 : 0);
-    mouth.setAttribute('ry', (3 + open * 30).toFixed(1)); mouth.setAttribute('rx', (13 + open * 7).toFixed(1)); mouth.setAttribute('cy', (232 + open * 8).toFixed(1));
-    lip.setAttribute('ry', (9 + open * 28).toFixed(1)); lip.setAttribute('cy', (232 + open * 8).toFixed(1));
+    mouth.setAttribute('ry', (5 + open * 40).toFixed(1)); mouth.setAttribute('rx', (14 + open * 12).toFixed(1)); mouth.setAttribute('cy', (236 + open * 12).toFixed(1));
+    lip.setAttribute('ry', (12 + open * 38).toFixed(1)); lip.setAttribute('rx', (26 + open * 10).toFixed(1)); lip.setAttribute('cy', (236 + open * 12).toFixed(1));
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -1894,6 +1906,20 @@ const SCENES2 = {
     if (Agent.active) Agent.signal('Tu hermana acaba de bajar las escaleras delante de la persona. Ríete muy bajito, con una frase muy corta.');
   },
 
+  // Te quiere comer: la mujer pegada a la cámara + grito
+  async comer(T){
+    quiet(T);
+    const s = scene('s-comer', `<video class="bg" src="media/comer.mp4" muted playsinline></video><video class="fg" src="media/comer.mp4" muted playsinline></video>`);
+    const [bg, fg] = s.querySelectorAll('video');
+    const playing = new Promise(r => { fg.addEventListener('playing', r, { once: true }); setTimeout(r, 1500); });
+    bg.play().catch(() => {}); fg.play().catch(() => {});
+    await playing;
+    if (!T.alive) return;
+    Sound.grito(); flash(); vibrate([260, 60, 480]);
+    if (!await T.wait(4700)) return;
+    screamed();
+  },
+
   // 9 · Dedo sobre la cámara: «Estoy leyendo tu sangre»
   async sangre(T){
     const s = scene('s-sangre', `<video muted playsinline></video><div class="red"></div><canvas class="ecg"></canvas><div class="bpm">LEYENDO<b>--</b></div>`);
@@ -1955,7 +1981,7 @@ const SCENES2 = {
   },
 };
 // Los sustos nuevos se lanzan como los de siempre: { t: 'scare', k }
-['mente', 'apagado', 'llamada', 'cruz', 'verme', 'congelada', 'detras', 'foto', 'sangre', 'payaso', 'escaleras'].forEach(k => { SCARES[k] = () => runScene(k); });
+['mente', 'apagado', 'llamada', 'cruz', 'verme', 'congelada', 'detras', 'foto', 'sangre', 'payaso', 'escaleras', 'comer'].forEach(k => { SCARES[k] = () => runScene(k); });
 SCARES.rincon = () => { if (!cur) cornerGirl(true); };
 SCARES.posesion = () => { jumpScare('posesion').then(screamed); };
 SCARES.parar = stopScene;
@@ -1994,7 +2020,7 @@ let tracing = false, igniting = false, lastMark = null, lateT = null;
 const lit = new Set();
 let vidsReady = false;
 function primeAudio(){ Sound.start(); Voice.unlock(); Sound.loadGrito();
-  if (!vidsReady) { vidsReady = true; ['media/payaso.mp4', 'media/aparece.mp4', 'media/payaso0.jpg'].forEach(u => fetch(u).catch(() => {})); ['jumpV', 'jumpP', 'amb'].forEach(id => { const v = $(id), p = v.play(); if (p) p.then(() => { v.pause(); try { v.currentTime = 0; } catch (e) {} }).catch(() => {}); }); }
+  if (!vidsReady) { vidsReady = true; ['media/payaso.mp4', 'media/aparece.mp4', 'media/payaso0.jpg', 'media/comer.mp4'].forEach(u => fetch(u).catch(() => {})); ['jumpV', 'jumpP', 'amb'].forEach(id => { const v = $(id), p = v.play(); if (p) p.then(() => { v.pause(); try { v.currentTime = 0; } catch (e) {} }).catch(() => {}); }); }
 }
 function sizeTrail(){ const r = trail.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); trail.width = r.width * d; trail.height = r.height * d; }
 sizeTrail(); addEventListener('resize', sizeTrail);
