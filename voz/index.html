@@ -311,6 +311,11 @@ body.ambfull .stage{opacity:.12;transition:opacity 1.2s}
   filter:grayscale(.35) contrast(1.12);-webkit-mask:radial-gradient(ellipse 48% 50% at 50% 46%,#000 50%,transparent 100%);mask:radial-gradient(ellipse 48% 50% at 50% 46%,#000 50%,transparent 100%)}
 /* payaso y escaleras */
 .s-payaso video{filter:brightness(.95)}
+/* escaleras: el vídeo entero en el centro y, detrás, el mismo vídeo ampliado y borroso para llenar la pantalla */
+#scene .s-esc video,.s-esc video{transition:opacity .6s}
+#scene video.bg{filter:blur(18px) brightness(.35) grayscale(1);transform:scale(1.15)}
+#scene video.fg{object-fit:contain;filter:contrast(1.15) brightness(.95)}
+.s-esc.gone video{opacity:0}
 .s-payaso.look video{opacity:1}
 .s-payaso.hit video,.s-esc.hit img{animation:jumpshake .08s infinite}
 .s-esc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 40%;filter:grayscale(.7) contrast(1.2) brightness(.8)}
@@ -718,9 +723,8 @@ const Sound = (() => {
   // ---- v2: silencio total, latido con fuerza, susurro y teléfono ----
   let hushed = false;
   function hush(v){
-    if (!ctx || !droneOut || hushed === v) return; hushed = v; clearTimeout(swellTimer);
-    const g = droneOut.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
-    if (v) g.linearRampToValueAtTime(0, t + .06); else swell(R(.4, .6), 3, R(5, 8));
+    if (!ctx || hushed === v) return; hushed = v;
+    if (musicOut) { const t = ctx.currentTime; musicTarget = v ? 0 : MUSIC_VOL; musicOut.gain.cancelScheduledValues(t); musicOut.gain.setValueAtTime(musicOut.gain.value, t); musicOut.gain.linearRampToValueAtTime(musicTarget, t + (v ? .06 : 2.5)); }
   }
   function beat(k = 1){ if (!ready()) return; const t = ctx.currentTime; thump(t, 65, .6 * k); thump(t + .2, 58, .45 * k); }
   function whisper(vol = .5, dur = 1.6){
@@ -768,6 +772,56 @@ const Sound = (() => {
     if (gritoBuf || gritoLoading || !init()) return; gritoLoading = true;
     fetch('media/grito.mp3').then(r => r.arrayBuffer()).then(decode).then(b => { gritoBuf = b; }).catch(() => { gritoLoading = false; });
   }
+  // ---- Música de fondo (audios del usuario): empieza «Mysterious depths» y se alterna con «Horror atmosphere» ----
+  const TRACKS = ['media/fondo-1.mp3', 'media/fondo-2.mp3'], MUSIC_VOL = .55;
+  let musicOut = null, musicEls = [], musicIdx = -1, musicTarget = 0;
+  function music(){
+    if (musicOut) return;
+    musicOut = ctx.createGain(); musicOut.gain.value = 0; musicOut.connect(master);
+    musicEls = TRACKS.map(src => {
+      const a = new Audio(src); a.preload = 'auto'; a.setAttribute('playsinline', '');
+      const g = ctx.createGain(); g.gain.value = 0;
+      try { ctx.createMediaElementSource(a).connect(g); } catch (e) {}
+      g.connect(musicOut); return { a, g };
+    });
+    // iPhone: las dos pistas se «desbloquean» con este primer toque, para que luego puedan sonar solas
+    const other = musicEls[1].a, p = other.play(); if (p) p.then(() => other.pause()).catch(() => {});
+    playTrack(0);
+    musicTarget = hushed ? 0 : MUSIC_VOL;
+    musicOut.gain.linearRampToValueAtTime(musicTarget, ctx.currentTime + 4);
+  }
+  function playTrack(i){
+    const m = musicEls[i], t = ctx.currentTime; musicIdx = i;
+    try { m.a.currentTime = 0; } catch (e) {}
+    m.a.play().catch(() => {});
+    m.g.gain.cancelScheduledValues(t); m.g.gain.setValueAtTime(0, t); m.g.gain.linearRampToValueAtTime(1, t + 3);
+    const check = () => {
+      if (musicIdx !== i) return;
+      const left = (m.a.duration || 60) - (m.a.currentTime || 0);
+      if (left < 4 || m.a.ended) { const n = ctx.currentTime; m.g.gain.cancelScheduledValues(n); m.g.gain.setValueAtTime(m.g.gain.value, n); m.g.gain.linearRampToValueAtTime(0, n + 3.5); setTimeout(() => m.a.pause(), 3800); playTrack(1 - i); }
+      else setTimeout(check, 500);
+    };
+    setTimeout(check, 1500);
+  }
+  // baja cuando habla el espíritu; en silencio total durante los sustos callados
+  function musicLevel(talking){
+    if (!musicOut) return;
+    const target = hushed ? 0 : talking ? MUSIC_VOL * .35 : MUSIC_VOL;
+    if (Math.abs(target - musicTarget) < .005) return;
+    musicTarget = target; musicOut.gain.setTargetAtTime(target, ctx.currentTime, hushed ? .03 : .5);
+  }
+  // pasos bajando una escalera de madera
+  function stairs(n = 6, gap = .5){
+    if (!ready()) return; const t0 = ctx.currentTime;
+    for (let k = 0; k < n; k++) {
+      const t = t0 + k * gap * R(.9, 1.1), v = .25 + .5 * (k / Math.max(1, n - 1));
+      thump(t, R(75, 95), v);
+      const s = noise(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+      bp.type = 'bandpass'; bp.frequency.value = R(500, 900); bp.Q.value = 6;
+      env(g, t, .005, v * .5, R(.12, .25)); s.connect(bp); bp.connect(g); g.connect(bus); s.start(t, R(0, 1.5)); s.stop(t + .3);
+    }
+  }
+
   function grito(){
     if (!ready()) return;
     if (!gritoBuf) { loadGrito(); scream(); return; }
@@ -779,7 +833,8 @@ const Sound = (() => {
   function start(){
     if (!on || !init()) return;
     if (ctx.state === 'suspended') ctx.resume();
-    if (!started) { started = true; drone(); voiceChain(); }
+    if (!started) { started = true; voiceChain(); }
+    music();
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.linearRampToValueAtTime(.9, ctx.currentTime + 1.5);
   }
@@ -789,7 +844,7 @@ const Sound = (() => {
     else if (ctx) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.linearRampToValueAtTime(0, ctx.currentTime + .4); }
   }
   return { start, setOn, get on(){ return on; }, heartbeat, creak, knock, glass, musicBox, stinger, rise, shatter, tick, staticNoise, scream,
-           playVoice, stopVoice, level, whisperLevel, decode, hush, beat, whisper, ring, line, busy, grito, loadGrito };
+           playVoice, stopVoice, level, whisperLevel, decode, hush, beat, whisper, ring, line, busy, grito, loadGrito, musicLevel, stairs };
 })();
 
 // ================= SUBTÍTULOS =================
@@ -959,7 +1014,7 @@ const SCARES = {
 (function haunt(){
   setTimeout(() => {
     if (!cur && !document.hidden && !Voice.speaking && ['hand', 'listening'].includes(state)) {
-      [() => SCARES.figure(), () => cornerGirl(false), () => cornerGirl(false), () => gutter(2200), () => Sound.musicBox()][Math.floor(Math.random() * 5)]();
+      [() => SCARES.figure(), () => cornerGirl(false), () => cornerGirl(false), () => gutter(2200), () => SCARES.knock()][Math.floor(Math.random() * 5)]();
     }
     haunt();
   }, R(22000, 45000));
@@ -1045,6 +1100,7 @@ let lastGlitch = '';
     v += (target - v) * .22;
     orb.style.setProperty('--lvl', v.toFixed(3));
     Sound.whisperLevel(wl);
+    Sound.musicLevel(Voice.speaking || Agent.speaking);
     // El rostro asoma de la niebla; mientras habla, la boca se abre con la voz
     const talking = Voice.speaking || Agent.speaking, awake = !body.classList.contains('dormant'), poss = body.classList.contains('possessed');
     faceBoost *= .97;
@@ -1814,6 +1870,30 @@ const SCENES2 = {
     screamed();
   },
 
+  // Escaleras: «Oooh… viene mi hermana… está bajando las escaleras… ¿quieres verla?» y la hermana baja
+  async escaleras(T){
+    const pre = document.createElement('video'); pre.src = 'media/escaleras.mp4'; pre.preload = 'auto'; pre.muted = true; pre.load();   // se va cargando mientras habla
+    await spiritSay('[whispers] Oooh… viene mi hermana…');
+    if (!T.alive) return;
+    Sound.stairs(5, .6);
+    if (!await T.wait(3400)) return;
+    await spiritSay('[whispers] Está bajando las escaleras…');
+    if (!T.alive) return;
+    Sound.stairs(4, .55);
+    if (!await T.wait(2600)) return;
+    await spiritSay('¿Quieres verla? [giggles]');
+    if (!T.alive) return;
+    Subs.clear(); quiet(T);
+    const s = scene('s-esc', `<video class="bg" src="media/escaleras.mp4" muted playsinline loop></video><video class="fg" src="media/escaleras.mp4" muted playsinline></video>`);
+    const [bg, fg] = s.querySelectorAll('video');
+    bg.play().catch(() => {}); fg.play().catch(() => {});
+    Sound.stairs(16, .17); vibrate([40, 120, 40, 120, 40, 120, 40]);
+    if (!await T.wait(4800)) return;
+    s.classList.add('gone');
+    await T.wait(900);
+    if (Agent.active) Agent.signal('Tu hermana acaba de bajar las escaleras delante de la persona. Ríete muy bajito, con una frase muy corta.');
+  },
+
   // 9 · Dedo sobre la cámara: «Estoy leyendo tu sangre»
   async sangre(T){
     const s = scene('s-sangre', `<video muted playsinline></video><div class="red"></div><canvas class="ecg"></canvas><div class="bpm">LEYENDO<b>--</b></div>`);
@@ -1875,7 +1955,7 @@ const SCENES2 = {
   },
 };
 // Los sustos nuevos se lanzan como los de siempre: { t: 'scare', k }
-['mente', 'apagado', 'llamada', 'cruz', 'verme', 'congelada', 'detras', 'foto', 'sangre', 'payaso'].forEach(k => { SCARES[k] = () => runScene(k); });
+['mente', 'apagado', 'llamada', 'cruz', 'verme', 'congelada', 'detras', 'foto', 'sangre', 'payaso', 'escaleras'].forEach(k => { SCARES[k] = () => runScene(k); });
 SCARES.rincon = () => { if (!cur) cornerGirl(true); };
 SCARES.posesion = () => { jumpScare('posesion').then(screamed); };
 SCARES.parar = stopScene;
